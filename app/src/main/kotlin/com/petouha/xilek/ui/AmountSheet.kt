@@ -16,8 +16,8 @@ import com.petouha.xilek.R
 /** An amount to change: its name, its current value, and what to do with the new one. */
 class AmountEdit(val title: String, val cents: Long, val hint: String = "", val onSave: (Long) -> Unit)
 
-/** What the user would have typed for this amount. */
-fun typedFrom(cents: Long) = if (cents == 0L) "" else Money.digits(cents).filterNot { it.isWhitespace() || it == '\u00A0' }
+/** What the user would have typed for this amount: the keypad has no key to separate thousands. */
+fun typedFrom(cents: Long) = if (cents == 0L) "" else Money.digits(cents).replace(Money.style.group, "")
 
 /** The keypad, the amount being typed and a button: the same input everywhere. */
 @Composable
