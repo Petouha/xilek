@@ -1,5 +1,6 @@
 package com.petouha.xilek
 
+import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
@@ -28,8 +29,11 @@ import com.petouha.diode.DiodeText
 import com.petouha.diode.DiodeTheme
 import com.petouha.diode.Emphasis
 import com.petouha.xilek.budget.Budget
+import com.petouha.xilek.budget.Language
 import com.petouha.xilek.budget.Month
+import com.petouha.xilek.budget.translatedTo
 import com.petouha.xilek.storage.BudgetStore
+import com.petouha.xilek.ui.AppLanguage
 import com.petouha.xilek.ui.CategoryPage
 import com.petouha.xilek.ui.Frame
 import com.petouha.xilek.ui.MonthPage
@@ -50,6 +54,11 @@ class MainActivity : ComponentActivity() {
     private var today by mutableStateOf(LocalDate.now())
     private var addRequested by mutableStateOf(false)
 
+    override fun attachBaseContext(base: Context) {
+        super.attachBaseContext(base)
+        applyOverrideConfiguration(AppLanguage.configuration())
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val bars = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT)
@@ -58,8 +67,16 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) readIntent(intent)
         val store = (application as XilekApp).store
         setContent {
-            DiodeTheme { Xilek(store, { today }, addRequested) { addRequested = false } }
+            DiodeTheme { Xilek(store, { today }, this@MainActivity::speak, addRequested) { addRequested = false } }
         }
+    }
+
+    private fun speak(language: Language) {
+        if (language == AppLanguage.current) return
+        AppLanguage.choose(this, language)
+        // Saving also redraws the widget, in the new language.
+        (application as XilekApp).store.update { it.translatedTo(language) }
+        recreate()
     }
 
     override fun onResume() {
@@ -83,12 +100,18 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun Xilek(store: BudgetStore, today: () -> LocalDate, addRequested: Boolean, onAddHandled: () -> Unit) {
+private fun Xilek(
+    store: BudgetStore,
+    today: () -> LocalDate,
+    onLanguage: (Language) -> Unit,
+    addRequested: Boolean,
+    onAddHandled: () -> Unit,
+) {
     val resources = LocalContext.current.resources
     val stack = rememberSaveable(stateSaver = jsonSaver<Stack>()) { mutableStateOf<Stack?>(Stack()) }
     val sheet = rememberSaveable(stateSaver = jsonSaver<Sheet>()) { mutableStateOf<Sheet?>(null) }
     val sheetOpen = rememberSaveable { mutableStateOf(false) }
-    val shell = remember(store) { Shell(store, resources, stack, sheet, sheetOpen, today) }
+    val shell = remember(store) { Shell(store, resources, stack, sheet, sheetOpen, today, onLanguage) }
     val month = shell.budget.month
 
     LaunchedEffect(addRequested) {
@@ -110,7 +133,7 @@ private fun Xilek(store: BudgetStore, today: () -> LocalDate, addRequested: Bool
     ) { stage ->
         if (stage.paying) {
             val back = if (stage.budget.month == null) null else shell::back
-            PaidScreen(stage.budget, shell.today, back, shell::startMonth) { if (stage.budget.month == null) RestoreButton(shell) }
+            PaidScreen(stage.budget, shell.today, back, shell::startMonth, onLanguage) { if (stage.budget.month == null) RestoreButton(shell) }
         } else {
             Pages(shell, checkNotNull(stage.budget.month), stage.route)
         }

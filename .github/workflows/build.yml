@@ -48,7 +48,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        flow: [expenses, savings, widget, backup]
+        flow: [expenses, savings, widget, backup, language]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8

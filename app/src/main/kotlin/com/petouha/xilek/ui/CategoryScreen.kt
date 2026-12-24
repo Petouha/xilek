@@ -67,7 +67,7 @@ fun CategoryPage(shell: Shell, month: Month, categoryId: String) {
     MovementsByDay(shell, others, withCategory = false)
 }
 
-/** "Encore 50 € sur 70 €" (50 € left of 70 €): the same sentence for a category and for a line. */
+/** "€50 left of €70": the same sentence for a category and for a line. */
 @Composable
 fun envelopeState(limit: Long, spent: Long): String =
     if (spent > limit) {

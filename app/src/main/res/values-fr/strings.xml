@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="back">Retour</string>
+    <string name="undo">Annuler</string>
+    <string name="next">Continuer</string>
+    <string name="delete">Supprimer</string>
+    <string name="name">Nom</string>
+    <string name="date">Date</string>
+    <string name="none">Aucune</string>
+    <string name="nothing">Rien</string>
+    <string name="today">Aujourd\'hui</string>
+    <string name="save_amount">Enregistrer le montant</string>
+    <string name="save_changes">Enregistrer les changements</string>
+    <string name="save_name">Enregistrer le nom</string>
+    <string name="change_saved">Changement enregistré</string>
+    <string name="the_month">Le mois</string>
+    <string name="settings">Réglages</string>
+
+    <!-- I got paid -->
+    <string name="paid">Je suis payé</string>
+    <string name="pay">Paie</string>
+    <string name="pay_amount">Montant de la paie</string>
+    <string name="set_pay">Touche pour entrer ta paie</string>
+    <string name="change_pay">Touche pour changer le montant</string>
+    <string name="month_name">Nom du mois</string>
+    <string name="paid_on">Payé le</string>
+    <string name="paid_on_date">Payé le %1$s</string>
+    <string name="next_pay">Prochaine paie, vers le</string>
+    <string name="initial_savings">Déjà de côté</string>
+    <string name="habits">Ce qui revient chaque mois, déduit tout de suite</string>
+    <string name="left_goes_to_savings">Ce qui reste part dans tes économies</string>
+    <string name="left_free">Reste libre</string>
+    <string name="left_overspent">Trop dépensé</string>
+    <string name="to_savings">Vers les économies</string>
+    <string name="envelopes_to_keep">Enveloppes à garder</string>
+    <string name="to_fill">À remplir</string>
+    <string name="will_be_left">Il te restera %1$s.</string>
+    <string name="will_be_missing">Il te manquera %1$s.</string>
+    <string name="start_month">Commencer %1$s</string>
+    <string name="month_starts">%1$s commence</string>
+
+    <!-- The month -->
+    <string name="left_of_total">à dépenser sur %1$s</string>
+    <string name="over_total">de trop sur %1$s</string>
+    <string name="grid_description">%1$s dépensés, %2$s réservés</string>
+    <string name="free">Libre</string>
+    <string name="reserved">Réservé</string>
+    <string name="latest">Dernier ajout</string>
+    <string name="spent">Dépensé</string>
+    <string name="savings">Économies</string>
+    <string name="savings_before">%1$s au début du mois</string>
+    <string name="saved_this_month">+ %1$s ce mois-ci</string>
+    <string name="latest_movements">Derniers mouvements</string>
+    <string name="movements">Mouvements</string>
+    <string name="see_all">Tout voir</string>
+    <string name="nothing_yet">Rien pour l\'instant. Touche + pour commencer.</string>
+    <plurals name="day_word">
+        <item quantity="one">jour</item>
+        <item quantity="other">jours</item>
+    </plurals>
+    <plurals name="dial_description">
+        <item quantity="one">%1$d jour avant la paie, prévue le %2$s. Je suis payé</item>
+        <item quantity="other">%1$d jours avant la paie, prévue le %2$s. Je suis payé</item>
+    </plurals>
+
+    <!-- Adding -->
+    <string name="add">Ajouter</string>
+    <string name="expense">Dépense</string>
+    <string name="income">Argent reçu</string>
+    <string name="for_what">%1$s, pour quoi ?</string>
+    <string name="change_amount">Changer le montant</string>
+    <string name="new_line">Nouvelle ligne</string>
+    <string name="name_in">Nom, dans %1$s</string>
+    <string name="optional_note">Note, facultative</string>
+    <string name="add_expense">Ajouter la dépense</string>
+    <string name="add_an_expense">Ajouter une dépense</string>
+    <string name="add_income">Ajouter l\'argent reçu</string>
+    <string name="amount_added">%1$s ajoutés</string>
+    <string name="amount_deleted">%1$s supprimés</string>
+
+    <!-- A category and its lines -->
+    <string name="spent_this_month">dépensés ce mois-ci</string>
+    <string name="envelope">Enveloppe</string>
+    <string name="line_envelope">Enveloppe de la ligne</string>
+    <string name="envelope_after">Il restera %1$s pour %2$s.</string>
+    <string name="envelope_after_over">%1$s dépassera son enveloppe de %2$s.</string>
+    <string name="envelope_hint">Réservé tout de suite. À zéro, il n\'y a pas d\'enveloppe.</string>
+    <string name="envelope_left">Encore %1$s sur %2$s</string>
+    <string name="envelope_over">Enveloppe dépassée de %1$s</string>
+    <string name="envelope_over_limit">Dépassé de %1$s sur %2$s</string>
+    <string name="envelope_saved">Enveloppe modifiée</string>
+    <string name="lines">Lignes</string>
+    <string name="every_month">Chaque mois</string>
+    <string name="comes_back">Revient chaque mois</string>
+    <string name="add_line">Ajouter la ligne</string>
+    <string name="save_line">Enregistrer la ligne</string>
+    <string name="delete_line">Supprimer la ligne</string>
+    <string name="line_added">Ligne %1$s ajoutée</string>
+    <string name="line_deleted">Ligne %1$s supprimée</string>
+    <string name="named_saved">%1$s enregistré</string>
+
+    <!-- Savings -->
+    <string name="put_aside">Mettre de côté</string>
+    <string name="put_amount_aside">Mettre %1$s de côté</string>
+    <string name="amount_put_aside">%1$s mis de côté</string>
+    <string name="withdraw">Retirer</string>
+    <string name="withdraw_title">Retirer des économies</string>
+    <string name="withdraw_amount">Retirer %1$s</string>
+    <string name="withdrawn">Retiré des économies</string>
+    <string name="amount_withdrawn">%1$s retirés des économies</string>
+    <string name="you_have_aside">Tu as %1$s de côté.</string>
+
+    <!-- Settings -->
+    <string name="paid_note">Ferme %1$s et commence le mois suivant</string>
+    <string name="correct_month">Corriger le mois en cours</string>
+    <string name="before_first_month">Avant ton premier mois dans l\'app</string>
+    <string name="theme">Thème</string>
+    <string name="theme_phone">Téléphone</string>
+    <string name="theme_light">Clair</string>
+    <string name="theme_dark">Sombre</string>
+    <string name="language">Langue</string>
+    <string name="home_screen">Écran d\'accueil</string>
+    <string name="add_widget">Ajouter le widget</string>
+    <string name="widget_note">Le reste à dépenser, et un + pour ajouter</string>
+    <string name="widget_left">jusqu\'au %1$s</string>
+    <string name="widget_over">de trop en %1$s</string>
+    <string name="widget_start">Touche pour commencer</string>
+    <string name="backup">Sauvegarde</string>
+    <string name="export">Enregistrer une sauvegarde</string>
+    <string name="export_note">Un fichier avec toutes tes données</string>
+    <string name="restore">Recharger une sauvegarde</string>
+    <string name="restore_note">Remplace ce qu\'il y a dans l\'app</string>
+    <string name="restored">Sauvegarde rechargée</string>
+    <string name="exported">Sauvegarde enregistrée.</string>
+    <string name="export_failed">La sauvegarde n\'a pas pu être enregistrée. Choisis un autre dossier.</string>
+    <string name="not_a_backup">Ce fichier n\'est pas une sauvegarde de Xilek. Choisis-en un autre.</string>
+
+    <!-- What Diode says itself: the same names, defined here, win -->
+    <string name="diode_close">Fermer</string>
+    <string name="diode_step_back">Étape précédente</string>
+    <string name="diode_erase">Effacer</string>
+    <string name="diode_clear">Tout effacer</string>
+    <string name="diode_decimal">Virgule</string>
+</resources>

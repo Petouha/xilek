@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Plays a flow in the emulator the way a user would, and takes screenshots of it. The app speaks
-# French, so the texts looked for on screen are in French.
-# flows.sh <expenses|savings|widget|backup> <apk> <screenshots folder>
+# Plays a flow in the emulator the way a user would, and takes screenshots of it. The
+# emulator is in English, so the app starts in English.
+# flows.sh <expenses|savings|widget|backup|language> <apk> <screenshots folder>
 set -euo pipefail
 flow=$1
 apk=$2
@@ -72,7 +72,7 @@ type_amount() {
   local keys=() i key
   for ((i = 0; i < ${#1}; i++)); do
     key="${1:i:1}"
-    [ "$key" = , ] && key=Virgule
+    [ "$key" = . ] && key="Decimal point"
     keys+=("$key")
   done
   tap "${keys[@]}"
@@ -83,172 +83,202 @@ scroll_down() { adb shell input swipe 540 1700 540 700 500; sleep 1; }
 start_month() {
   theme dark
   open_app
-  tap "Touche pour entrer ta paie"
+  tap "Tap to enter your pay"
   type_amount 2000
-  tap "Enregistrer le montant"
-  tap "À remplir" # the first habit: the rent
+  tap "Save amount"
+  tap "To fill in" # the first habit: the rent
   type_amount 600
-  tap "Enregistrer le montant"
-  see "Il te restera 1 400 €\."
+  tap "Save amount"
+  see "You will have €1,400 left\."
   [ "$flow" = expenses ] && payday_in_light
-  tap "Commencer .*"
-  see "1 400 €"
+  tap "Start .*"
+  see "€1,400"
 }
 payday_in_light() {
   theme light
-  see "Il te restera 1 400 €\." # the input survives when Android recreates the screen
+  see "You will have €1,400 left\." # the input survives when Android recreates the screen
   shot payday-light
   theme dark
 }
 
 expenses() {
-  tap "Ajouter"
-  type_amount 14,50
+  tap "Add"
+  type_amount 14.50
   shot add-1-amount
-  tap "Continuer"
+  tap "Continue"
   shot add-2-category
-  tap "Loisirs"
-  tap "Restos"
+  tap "Leisure"
+  tap "Restaurants"
   shot add-3-details
-  tap "Ajouter la dépense"
-  see "1 385,50 €"
+  tap "Add expense"
+  see "€1,385.50"
   shot month-undo
-  tap "Annuler"
-  see "1 400 €"
+  tap "Undo"
+  see "€1,400"
 
-  tap "Ajouter"
-  type_amount 14,50
-  tap "Continuer"
-  tap "Loisirs"
-  tap "Nouvelle ligne"
-  see "Nom, dans Loisirs" # the field is already ready to type in
+  tap "Add"
+  type_amount 14.50
+  tap "Continue"
+  tap "Leisure"
+  tap "New line"
+  see "Name, in Leisure" # the field is already ready to type in
   adb shell input text Cinema
   adb shell input keyevent KEYCODE_ENTER # "OK": closes the keyboard if it is shown
-  tap "Ajouter la dépense"
-  see "1 385,50 €"
+  tap "Add expense"
+  see "€1,385.50"
   scroll_down
   see "Cinema"
   shot month-bottom
 
-  tap "Loisirs"
-  tap "Enveloppe"
+  tap "Leisure"
+  tap "Envelope"
   type_amount 100
-  tap "Enregistrer le montant"
-  see "Encore 85,50 € sur 100 €"
+  tap "Save amount"
+  see "€85.50 left of €100"
   tap "Cinema"
   shot line
-  tap "Revient chaque mois"
-  tap "Enregistrer la ligne"
-  see "Chaque mois"
+  tap "Comes back every month"
+  tap "Save line"
+  see "Every month"
   shot category
 
   # An envelope on a line: a purchase lowers it, what is left of the month does not move.
-  tap "Restos"
-  tap "Enveloppe de la ligne"
+  tap "Restaurants"
+  tap "Line envelope"
   type_amount 70
-  tap "Continuer"
-  tap "Enregistrer la ligne"
-  see "Encore 70 € sur 70 €"
-  tap "Restos"
-  tap "Ajouter une dépense"
+  tap "Continue"
+  tap "Save line"
+  see "€70 left of €70"
+  tap "Restaurants"
+  tap "Add an expense"
   type_amount 20
-  tap "Continuer"
-  see "Il restera 50 € pour Restos\."
+  tap "Continue"
+  see "€50 will be left for Restaurants\."
   shot add-envelope
-  tap "Ajouter la dépense"
-  see "Encore 50 € sur 70 €"
+  tap "Add expense"
+  see "€50 left of €70"
   shot category-envelopes
-  tap "Le mois"
-  see "1 300 €"
+  tap "The month"
+  see "€1,300"
   shot month
 
   # 2,000 − 600 − 14.50 − 20: everything left goes to savings.
-  tap ".* avant la paie, .*"
+  tap ".* before payday, .*"
   scroll_down
-  see "\+ 1 365,50 €"
+  see "\+ €1,365.50"
   shot payday-savings
 }
 
 savings() {
-  tap "Économies"
-  tap "Mettre de côté"
+  tap "Savings"
+  tap "Set aside"
   type_amount 200
-  tap "Continuer"
-  tap "Mettre 200 € de côté"
-  see "200 €"
-  tap "Retirer"
+  tap "Continue"
+  tap "Set €200 aside"
+  see "€200"
+  tap "Withdraw"
   type_amount 500
-  see "Tu as 200 € de côté\."
+  see "You have €200 set aside\."
   shot withdrawal-refused
-  tap "Fermer"
-  tap "Retirer"
+  tap "Close"
+  tap "Withdraw"
   type_amount 50
-  tap "Continuer"
-  tap "Retirer 50 €"
-  see "150 €"
+  tap "Continue"
+  tap "Withdraw €50"
+  see "€150"
   shot savings
 
   # Correct the pay, change the theme
-  tap "Réglages"
-  tap "Paie"
-  tap "Effacer" "Effacer" "Effacer" "Effacer"
+  tap "Settings"
+  tap "Pay"
+  tap "Erase" "Erase" "Erase" "Erase"
   type_amount 2100
-  tap "Enregistrer le montant"
-  tap "Clair"
+  tap "Save amount"
+  tap "Light"
   shot settings-light
-  tap "Le mois"
-  see "1 350 €"
+  tap "The month"
+  see "€1,350"
   shot month-light
 }
 
 widget() {
-  tap "Réglages"
+  tap "Settings"
   scroll_down
-  tap "Ajouter le widget"
-  tap "(?i)add( to home screen| automatically)?"
+  tap "Add the widget"
+  tap "(?i)add to home screen|add automatically" # not just "Add", which is also the app's own button
   sleep 2
   adb shell input keyevent KEYCODE_HOME
-  see "1 400 €"
+  see "€1,400"
   shot_outside widget
-  tap "Ajouter" # the widget's "+" opens the add sheet
-  see "Dépense"
+  tap "Add" # the widget's "+" opens the add sheet
+  see "Expense"
   type_amount 5000
-  tap "Continuer"
-  tap "Imprévus"
-  tap "Ajouter la dépense"
-  see "de trop sur 2 000 €"
+  tap "Continue"
+  tap "Unexpected"
+  tap "Add expense"
+  see "over your €2,000"
   shot overspent
   adb shell input keyevent KEYCODE_HOME
-  see "de trop en .*" # the widget follows
+  see "over budget in .*" # the widget follows
   shot_outside widget-overspent
 }
 
 # A new phone gets everything back from the backup.
 backup() {
-  tap "Réglages"
+  tap "Settings"
   scroll_down
-  tap "Enregistrer une sauvegarde"
+  tap "Save a backup"
   tap "(?i)save"
-  see "Sauvegarde enregistrée\."
+  see "Backup saved\."
   shot backup
 
   adb shell input keyevent KEYCODE_HOME
   adb shell pm clear "$app" >/dev/null
   sleep 5 # Android is still erasing after it returns, and would kill an app reopened too early
   open_app
-  see "Touche pour entrer ta paie"
+  see "Tap to enter your pay"
   scroll_down
   scroll_down
-  tap "Recharger une sauvegarde"
+  tap "Load a backup"
   shot_outside backup-picker
   tap "xilek-.*json"
-  see "1 400 €"
+  see "€1,400"
   open_app # the app is killed then reopened: everything must be read back from the phone
-  see "1 400 €"
+  see "€1,400"
   shot month-restored
-  tap ".* avant la paie, .*"
+  tap ".* before payday, .*"
   shot next-payday
 }
 
-start_month
+# The choice at the top of the first screen, then the one in the settings.
+language() {
+  theme dark
+  open_app
+  see "Rent"
+  shot language-english
+  tap "Français"
+  tap "Touche pour entrer ta paie"
+  type_amount 2000
+  tap "Enregistrer le montant"
+  see "Loyer"
+  tap "À remplir"
+  type_amount 600
+  tap "Enregistrer le montant"
+  see "Il te restera 1 400 €\."
+  shot language-french
+  tap "Commencer .*"
+  see "1 400 €"
+  shot month-french
+  tap "Réglages"
+  tap "English"
+  see "Settings"
+  shot settings-english
+  tap "The month"
+  see "Bills"
+  see "€1,400"
+  open_app # the choice must survive the app being closed
+  see "Bills"
+}
+
+if [ "$flow" != language ]; then start_month; fi
 "$flow"

@@ -11,13 +11,11 @@ start of a session, keep it up to date, never commit it.
 
 ## Vocabulary
 
-The app speaks French; the code and the docs use the English word.
-
-| Word | In the app | Meaning |
+| Word | In French | Meaning |
 | --- | --- | --- |
-| **Month** | Mois | the time between two paydays. It starts when the user says "Je suis payé" (I got paid), never on a fixed date |
-| **Category** | Classe | a broad group: Charges, Quotidien, Loisirs, Imprévus, Économies. Six at most |
-| **Line** (or tag) | Ligne | an item in a category: Loyer, Courses, Restos… |
+| **Month** | Mois | the time between two paydays. It starts when the user says "I got paid", never on a fixed date |
+| **Category** | Classe | a broad group: Bills, Daily, Leisure, Unexpected, Savings. Six at most |
+| **Line** (or tag) | Ligne | an item in a category: Rent, Groceries, Restaurants… |
 | **Movement** | Mouvement | an expense, money received, or a withdrawal from savings |
 | **Envelope** | Enveloppe | an optional amount reserved for a category or a line. Purchases lower it |
 | **Habit** | Habitude | a line that comes back every month, offered on payday |
@@ -25,11 +23,11 @@ The app speaks French; the code and the docs use the English word.
 ## Rules
 
 ### The month
-- "Je suis payé" asks for the amount, the payday, the estimated next payday, the name of the month and
+- "I got paid" asks for the amount, the payday, the estimated next payday, the name of the month and
   the habits to keep. The date can be in the past: the user catches up afterwards.
 - From the 15th, the name offered is that of the next month: that is when the money will be used.
 - The next payday is an estimate, offered on the 27th of the month that bears this name. If it
-  changes, nothing breaks: the month lasts until the next "Je suis payé".
+  changes, nothing breaks: the month lasts until the next "I got paid".
 - Checked habits are counted right away, on the payday.
 - Each month starts from zero. **Only savings add up.** A closed month is kept.
 - On payday, **everything left goes to savings**, envelopes and free money alike. The screen shows the
@@ -43,7 +41,7 @@ The app speaks French; the code and the docs use the English word.
   reserved twice.
 - `left = total − expenses − reserved`. Setting money aside counts as an expense of the month.
 - Nobody withdraws more than they have set aside: the app refuses and says how much there is.
-- What is left can be negative: the app then shows "de trop" (over) and the whole grid turns red.
+- What is left can be negative: the app then shows "over your €2,000" and the whole grid turns red.
 
 ### Adding
 - The order is: amount, category, then line, note and date. **The line and the note are optional.** The
@@ -51,7 +49,7 @@ The app speaks French; the code and the docs use the English word.
 - A line can be created without leaving the add sheet. The last line used moves to the front.
 - The "+" follows the place: from a category, only its lines; from a line, neither the category nor
   the line is asked again.
-- "Argent reçu" (money received) is entered from the same button and raises the month's total.
+- "Money received" is entered from the same button and raises the month's total.
 
 ### Editing
 - Everything can be edited: a movement, a line (name, amount, habit), an envelope.
@@ -65,15 +63,23 @@ The app speaks French; the code and the docs use the English word.
 - Amounts are **whole cents** (`Long`), never decimal numbers.
 - The user can export their data to a file and load it back.
 
+### The language
+- The app speaks English and French. The choice is at the top of the very first screen, then in the
+  settings. It starts in the phone's language, or in English if it is neither.
+- Changing it renames what the app named itself: categories, starting lines, months. What the user wrote
+  stays as it is, and two lines never become one.
+- Amounts are in euros either way: `€1,300.50` in English, `1 300,50 €` in French.
+- An app used before this choice existed stays in French.
+
 ## Starting categories and lines
 
-| Category | Lines |
-| --- | --- |
-| Charges (fixed costs) | Loyer, Forfait mobile, Navigo |
-| Quotidien (daily life) | Courses, Pharmacie, Maison |
-| Loisirs (leisure) | Restos, Sorties, Shopping, Voyages, Abonnements |
-| Imprévus (unexpected) | Santé, Réparation, Cadeau, Administratif |
-| Économies (savings) | Épargne, and one line per project |
+| Category | Lines | In French |
+| --- | --- | --- |
+| Bills | Rent, Phone plan, Transit pass | Charges: Loyer, Forfait mobile, Navigo |
+| Daily | Groceries, Pharmacy, Home | Quotidien: Courses, Pharmacie, Maison |
+| Leisure | Restaurants, Going out, Shopping, Travel, Subscriptions | Loisirs: Restos, Sorties, Shopping, Voyages, Abonnements |
+| Unexpected | Health, Repairs, Gifts, Paperwork | Imprévus: Santé, Réparation, Cadeau, Administratif |
+| Savings | Savings account, and one line per project | Économies: Épargne |
 
 ## Screens
 
@@ -83,7 +89,7 @@ The app speaks French; the code and the docs use the English word.
 3. **A category**: its total, its envelope, its lines.
 4. **Savings**: the running total, set aside, withdraw.
 5. **I got paid**: reached from the dial and the settings.
-6. **Settings**: theme, backup.
+6. **Settings**: theme, language, backup.
 7. **Widget**: what is left, and a "+" that opens the add sheet.
 
 Ruled out: "X € per day".
@@ -114,6 +120,7 @@ final say. In short:
 
 ## Conventions
 
-- Code, comments, commits, releases and docs are in English. The app's texts are in French.
-- The app says "tu" to the user, in the present tense, without jargon.
+- Code, comments, commits, releases, screenshots and docs are in English.
+- Every text of the app exists in English (`values/`) and in French (`values-fr/`).
+- In French, the app says "tu" to the user. In both, it speaks in the present tense, without jargon.
 - A comment says why, not what.

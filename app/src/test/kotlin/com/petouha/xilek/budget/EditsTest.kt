@@ -1,5 +1,6 @@
 package com.petouha.xilek.budget
 
+import com.petouha.xilek.budget.Language.French
 import com.petouha.xilek.budget.MovementKind.Expense
 import com.petouha.xilek.budget.MovementKind.Withdrawal
 import java.time.LocalDate
@@ -19,7 +20,7 @@ class EditsTest {
             Category(SAVINGS_ID, "Économies", listOf("Épargne")),
         ),
         habits = listOf(rent, phone),
-    ).let { it.startMonth(it.proposeMonth(payday).copy(pay = 200_000)) }
+    ).let { it.startMonth(it.proposeMonth(payday, French).copy(pay = 200_000), French) }
 
     private fun Budget.spend(cents: Long, line: String?, category: String = "loisirs", date: LocalDate = today) =
         putMovement(Movement(nextMovementId(), Expense, cents, date, category, line))

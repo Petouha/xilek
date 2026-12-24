@@ -108,7 +108,7 @@ data class Budget(
     val habits: List<Habit> = emptyList(),
     /** What was already set aside before the first month. */
     val initialSavings: Long = 0,
-    /** Null before the first "Je suis payé" (I got paid). */
+    /** Null before the first "I got paid". */
     val month: Month? = null,
     /** From oldest to latest. */
     val closedMonths: List<Month> = emptyList(),

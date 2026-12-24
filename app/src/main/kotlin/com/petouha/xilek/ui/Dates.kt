@@ -2,21 +2,27 @@ package com.petouha.xilek.ui
 
 import android.app.DatePickerDialog
 import android.content.Context
+import com.petouha.xilek.budget.Language
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import java.util.Locale
 
-private val dayAndMonth = DateTimeFormatter.ofPattern("d MMMM", Locale.FRENCH)
+private fun formats(english: String, french: String) = mapOf(
+    Language.English to DateTimeFormatter.ofPattern(english, Language.English.locale),
+    Language.French to DateTimeFormatter.ofPattern(french, Language.French.locale),
+)
 
-private val fullDay = DateTimeFormatter.ofPattern("EEEE d MMMM", Locale.FRENCH)
+private val dayAndMonth = formats("MMMM d", "d MMMM")
 
-fun LocalDate.spoken(): String = format(dayAndMonth)
+private val fullDay = formats("EEEE, MMMM d", "EEEE d MMMM")
 
-/** "Janvier" is a title; in the middle of a French sentence, a month takes no capital. */
-fun String.inSentence(): String = lowercase(Locale.FRENCH)
+fun LocalDate.spoken(): String = format(dayAndMonth.getValue(AppLanguage.current))
 
-fun LocalDate.spokenWithWeekday(): String = format(fullDay).replaceFirstChar { it.titlecase(Locale.FRENCH) }
+/** "Janvier" is a title; in the middle of a French sentence, a month takes no capital. In English, it does. */
+fun String.inSentence(): String = if (AppLanguage.current == Language.French) lowercase(Language.French.locale) else this
+
+fun LocalDate.spokenWithWeekday(): String =
+    format(fullDay.getValue(AppLanguage.current)).replaceFirstChar { it.titlecase(AppLanguage.current.locale) }
 
 private fun LocalDate.millis() = atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
 

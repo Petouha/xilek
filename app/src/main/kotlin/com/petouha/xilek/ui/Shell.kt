@@ -13,6 +13,7 @@ import androidx.compose.runtime.setValue
 import com.petouha.diode.money.Money
 import com.petouha.xilek.R
 import com.petouha.xilek.budget.Budget
+import com.petouha.xilek.budget.Language
 import com.petouha.xilek.budget.LocalDateSerializer
 import com.petouha.xilek.budget.Movement
 import com.petouha.xilek.budget.MovementKind
@@ -97,6 +98,7 @@ class Shell(
     sheet: MutableState<Sheet?>,
     sheetOpen: MutableState<Boolean>,
     private val now: () -> LocalDate,
+    val onLanguage: (Language) -> Unit,
 ) {
     private var stack by stack
 

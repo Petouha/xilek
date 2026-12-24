@@ -64,6 +64,9 @@ fun SettingsPage(shell: Shell, month: Month) {
         },
     )
 
+    GroupLabel(stringResource(R.string.language))
+    LanguageControl(shell.onLanguage)
+
     if (BudgetWidget.canBeAdded(context)) {
         GroupLabel(stringResource(R.string.home_screen))
         DiodeCard { ValueRow(stringResource(R.string.add_widget), "", stringResource(R.string.widget_note)) { BudgetWidget.offer(context) } }

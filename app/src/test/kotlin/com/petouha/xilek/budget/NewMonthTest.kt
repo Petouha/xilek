@@ -1,5 +1,6 @@
 package com.petouha.xilek.budget
 
+import com.petouha.xilek.budget.Language.French
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -16,12 +17,12 @@ class NewMonthTest {
     private val fresh = Budget(categories, listOf(rent, saving), initialSavings = 109_000)
     private val december = LocalDate.of(2026, 12, 21)
 
-    private fun Budget.paid(on: LocalDate, pay: Long = 200_000) = startMonth(proposeMonth(on).copy(pay = pay))
+    private fun Budget.paid(on: LocalDate, pay: Long = 200_000) = startMonth(proposeMonth(on, French).copy(pay = pay), French)
 
     @Test fun `from the 15th, the name is that of the next month`() {
-        assertEquals("Décembre", proposedName(LocalDate.of(2026, 12, 14)))
-        assertEquals("Janvier", proposedName(LocalDate.of(2026, 12, 15)))
-        assertEquals("Février", proposedName(LocalDate.of(2027, 1, 31)))
+        assertEquals("Décembre", proposedName(LocalDate.of(2026, 12, 14), French))
+        assertEquals("Janvier", proposedName(LocalDate.of(2026, 12, 15), French))
+        assertEquals("Février", proposedName(LocalDate.of(2027, 1, 31), French))
     }
 
     @Test fun `the next payday is offered on the 27th of the month the pay will serve`() {
@@ -31,18 +32,18 @@ class NewMonthTest {
     }
 
     @Test fun `changing the payday changes the name and the next payday`() {
-        val moved = fresh.proposeMonth(LocalDate.of(2027, 1, 3)).paidOn(LocalDate.of(2027, 1, 28))
+        val moved = fresh.proposeMonth(LocalDate.of(2027, 1, 3), French).paidOn(LocalDate.of(2027, 1, 28), French)
         assertEquals("Février", moved.name)
         assertEquals(LocalDate.of(2027, 2, 27), moved.nextPay)
     }
 
     @Test fun `changing the payday keeps what the user has chosen`() {
-        val chosen = fresh.proposeMonth(LocalDate.of(2027, 1, 3)).copy(name = "Vacances", nextPay = LocalDate.of(2027, 1, 30))
-        assertEquals(chosen.copy(paidOn = december), chosen.paidOn(december))
+        val chosen = fresh.proposeMonth(LocalDate.of(2027, 1, 3), French).copy(name = "Vacances", nextPay = LocalDate.of(2027, 1, 30))
+        assertEquals(chosen.copy(paidOn = december), chosen.paidOn(december, French))
     }
 
     @Test fun `the first month starts without a known pay and closes nothing`() {
-        assertEquals(0, fresh.proposeMonth(december).pay)
+        assertEquals(0, fresh.proposeMonth(december, French).pay)
         val started = fresh.paid(december)
         assertEquals("Janvier", started.month?.name)
         assertEquals(emptyList<Month>(), started.closedMonths)
@@ -57,15 +58,15 @@ class NewMonthTest {
     }
 
     @Test fun `an unchecked habit skips this month but is still offered`() {
-        val proposal = fresh.proposeMonth(december)
-        val started = fresh.startMonth(proposal.copy(habits = proposal.habits.map { it.copy(kept = it.habit != rent) }))
+        val proposal = fresh.proposeMonth(december, French)
+        val started = fresh.startMonth(proposal.copy(habits = proposal.habits.map { it.copy(kept = it.habit != rent) }), French)
         assertEquals(listOf("Épargne"), started.month!!.movements.map { it.line })
         assertEquals(listOf(rent, saving), started.habits)
     }
 
     @Test fun `a habit amount changed on payday is remembered`() {
         val dearer = rent.copy(cents = 62_000)
-        val started = fresh.startMonth(fresh.proposeMonth(december).copy(habits = listOf(HabitChoice(dearer))))
+        val started = fresh.startMonth(fresh.proposeMonth(december, French).copy(habits = listOf(HabitChoice(dearer))), French)
         assertEquals(62_000, started.month!!.spentIn("charges"))
         assertEquals(listOf(dearer), started.habits)
     }
@@ -110,11 +111,11 @@ class NewMonthTest {
 
     @Test fun `an unchecked envelope reserves nothing this month but is still offered`() {
         val budget = fresh.setEnvelope("charges", 7_000, "Loyer")
-        val proposal = budget.proposeMonth(december).copy(pay = 200_000)
+        val proposal = budget.proposeMonth(december, French).copy(pay = 200_000)
         val whole = Envelope("quotidien", null, 40_000)
         assertEquals(setOf(whole, Envelope("charges", "Loyer", 7_000)), proposal.envelopes.map { it.envelope }.toSet())
 
-        val started = budget.startMonth(proposal.copy(envelopes = proposal.envelopes.map { it.copy(kept = false) }))
+        val started = budget.startMonth(proposal.copy(envelopes = proposal.envelopes.map { it.copy(kept = false) }), French)
         assertEquals(125_000, started.month!!.totals(started.categories).left)
 
         val next = started.paid(LocalDate.of(2027, 1, 28))
@@ -124,13 +125,13 @@ class NewMonthTest {
     }
 
     @Test fun `an envelope amount changed on payday is remembered`() {
-        val proposal = fresh.proposeMonth(december)
-        val started = fresh.startMonth(proposal.copy(envelopes = listOf(EnvelopeChoice(Envelope("quotidien", null, 30_000)))))
+        val proposal = fresh.proposeMonth(december, French)
+        val started = fresh.startMonth(proposal.copy(envelopes = listOf(EnvelopeChoice(Envelope("quotidien", null, 30_000)))), French)
         assertEquals(30_000L, started.category("quotidien").envelope)
     }
 
     @Test fun `last month's pay is offered again`() {
-        assertEquals(200_000, fresh.paid(december).proposeMonth(LocalDate.of(2027, 1, 28)).pay)
+        assertEquals(200_000, fresh.paid(december).proposeMonth(LocalDate.of(2027, 1, 28), French).pay)
     }
 
     @Test fun `two movements never have the same number`() {

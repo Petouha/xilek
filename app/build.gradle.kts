@@ -18,7 +18,7 @@ android {
         // Android refuses to install an older version: the build number only goes up.
         // The offset clears the builds made before this repository, which had reached 17.
         versionCode = 100 + (System.getenv("GITHUB_RUN_NUMBER")?.toInt() ?: 0)
-        versionName = "0.1"
+        versionName = "0.2"
     }
     // Every GitHub build has the same signature: changing it would mean uninstalling the app, and
     // losing its data. The key is a repository secret. Without it, the APK gets the debug key.

@@ -5,13 +5,13 @@ package com.petouha.xilek.budget
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.TextStyle
-import java.util.Locale
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
 
 private const val NEXT_MONTH_FROM_DAY = 15
 private const val USUAL_PAY_DAY = 27
-private const val LEFTOVER_NOTE = "Reste du mois"
+
+internal val leftoverNote = Word("Left from the month", "Reste du mois")
 
 @Serializable
 data class HabitChoice(val habit: Habit, val kept: Boolean = true)
@@ -30,9 +30,9 @@ data class NewMonth(
     val envelopes: List<EnvelopeChoice> = emptyList(),
 ) {
     /** The name and the next payday follow the date, unless the user has already changed them. */
-    fun paidOn(date: LocalDate) = copy(
+    fun paidOn(date: LocalDate, language: Language) = copy(
         paidOn = date,
-        name = if (name == proposedName(paidOn)) proposedName(date) else name,
+        name = if (name == proposedName(paidOn, language)) proposedName(date, language) else name,
         nextPay = if (nextPay == proposedNextPay(paidOn)) proposedNextPay(date) else nextPay,
     )
 }
@@ -41,14 +41,21 @@ data class NewMonth(
 private fun servedMonth(paidOn: LocalDate): YearMonth =
     YearMonth.from(paidOn).plusMonths(if (paidOn.dayOfMonth >= NEXT_MONTH_FROM_DAY) 1 else 0)
 
-fun proposedName(paidOn: LocalDate): String =
-    servedMonth(paidOn).month.getDisplayName(TextStyle.FULL_STANDALONE, Locale.FRENCH)
-        .replaceFirstChar { it.titlecase(Locale.FRENCH) }
+private fun nameOf(month: java.time.Month, language: Language): String =
+    month.getDisplayName(TextStyle.FULL, language.locale).replaceFirstChar { it.titlecase(language.locale) }
+
+fun proposedName(paidOn: LocalDate, language: Language): String = nameOf(servedMonth(paidOn).month, language)
+
+/** A name the user made up, such as "Holidays", stays as it is. */
+internal fun translatedMonthName(name: String, language: Language): String {
+    val month = java.time.Month.values().find { m -> Language.entries.any { nameOf(m, it) == name } }
+    return if (month == null) name else nameOf(month, language)
+}
 
 fun proposedNextPay(paidOn: LocalDate): LocalDate = servedMonth(paidOn).atDay(USUAL_PAY_DAY)
 
-fun Budget.proposeMonth(paidOn: LocalDate) = NewMonth(
-    name = proposedName(paidOn),
+fun Budget.proposeMonth(paidOn: LocalDate, language: Language) = NewMonth(
+    name = proposedName(paidOn, language),
     paidOn = paidOn,
     nextPay = proposedNextPay(paidOn),
     pay = month?.pay ?: 0,
@@ -68,18 +75,19 @@ private fun Budget.choose(choice: EnvelopeChoice): Budget {
  * Sets aside everything left of the month. It is a real movement of the closing month: months
  * closed before this rule have none, so their savings do not move.
  */
-private fun Budget.saveWhatIsLeft(on: LocalDate): Budget = editMonth { month ->
+private fun Budget.saveWhatIsLeft(on: LocalDate, language: Language): Budget = editMonth { month ->
     val left = month.totals(categories).unspent
     if (left == 0L) return@editMonth month
-    month.copy(movements = month.movements + Movement(nextMovementId(), MovementKind.Expense, left, on, SAVINGS_ID, note = LEFTOVER_NOTE))
+    val saved = Movement(nextMovementId(), MovementKind.Expense, left, on, SAVINGS_ID, note = leftoverNote.speak(language))
+    month.copy(movements = month.movements + saved)
 }
 
 /**
  * Closes the current month and starts the next. Also used as a preview: what is announced as
  * left before confirming is then exactly what shows after.
  */
-fun Budget.startMonth(new: NewMonth): Budget {
-    val closed = saveWhatIsLeft(new.paidOn)
+fun Budget.startMonth(new: NewMonth, language: Language): Budget {
+    val closed = saveWhatIsLeft(new.paidOn, language)
     val firstId = closed.nextMovementId()
     val counted = new.habits.filter { it.kept && it.habit.cents > 0 }.mapIndexed { i, (habit) ->
         Movement(firstId + i, MovementKind.Expense, habit.cents, new.paidOn, habit.categoryId, habit.line)

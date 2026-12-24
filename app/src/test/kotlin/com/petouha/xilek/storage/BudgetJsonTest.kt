@@ -1,5 +1,6 @@
 package com.petouha.xilek.storage
 
+import com.petouha.xilek.budget.Language.French
 import com.petouha.xilek.budget.Budget
 import com.petouha.xilek.budget.Category
 import com.petouha.xilek.budget.Envelope
@@ -20,10 +21,10 @@ class BudgetJsonTest {
     private val payday = LocalDate.of(2026, 12, 21)
 
     @Test fun `what is read back is what was written`() {
-        val first = startingBudget().let { it.startMonth(it.proposeMonth(payday).copy(pay = 200_000)) }
-        val second = first.startMonth(first.proposeMonth(LocalDate.of(2027, 1, 28)))
+        val first = startingBudget(French).let { it.startMonth(it.proposeMonth(payday, French).copy(pay = 200_000), French) }
+        val second = first.startMonth(first.proposeMonth(LocalDate.of(2027, 1, 28), French), French)
         val envelopes = first.setEnvelope("loisirs", 7_000, "Shopping").copy(pausedEnvelopes = listOf(Envelope("quotidien", null, 40_000)))
-        for (budget in listOf(startingBudget(), first, second, envelopes)) assertEquals(budget, BudgetJson.decode(BudgetJson.encode(budget)))
+        for (budget in listOf(startingBudget(French), first, second, envelopes)) assertEquals(budget, BudgetJson.decode(BudgetJson.encode(budget)))
     }
 
     /**
@@ -49,12 +50,12 @@ class BudgetJsonTest {
     }
 
     @Test fun `a file with a missing category is refused`() {
-        val broken = BudgetJson.encode(startingBudget()).replace("\"id\":\"charges\"", "\"id\":\"autre\"")
+        val broken = BudgetJson.encode(startingBudget(French)).replace("\"id\":\"charges\"", "\"id\":\"autre\"")
         assertThrows(IllegalArgumentException::class.java) { BudgetJson.decode(broken) }
     }
 
     @Test fun `a file of an unknown version is refused`() {
-        val future = BudgetJson.encode(startingBudget()).replace("\"version\":1", "\"version\":2")
+        val future = BudgetJson.encode(startingBudget(French)).replace("\"version\":1", "\"version\":2")
         assertThrows(IllegalArgumentException::class.java) { BudgetJson.decode(future) }
     }
 }

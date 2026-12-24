@@ -23,6 +23,7 @@ import com.petouha.xilek.R
 import com.petouha.xilek.XilekApp
 import com.petouha.xilek.budget.Budget
 import com.petouha.xilek.budget.totals
+import com.petouha.xilek.ui.AppLanguage
 import com.petouha.xilek.ui.inSentence
 import com.petouha.xilek.ui.spoken
 
@@ -53,7 +54,8 @@ class BudgetWidget : AppWidgetProvider() {
     }
 }
 
-private fun views(context: Context, budget: Budget) = RemoteViews(context.packageName, R.layout.widget).apply {
+private fun views(app: Context, budget: Budget) = RemoteViews(app.packageName, R.layout.widget).apply {
+    val context = app.createConfigurationContext(AppLanguage.configuration())
     val month = budget.month
     val left = month?.totals(budget.categories)?.left ?: 0
     val over = left < 0
@@ -66,6 +68,8 @@ private fun views(context: Context, budget: Budget) = RemoteViews(context.packag
     setImageViewBitmap(R.id.figure, dots(figure, context.resources.displayMetrics.density * 5))
     setContentDescription(R.id.figure, if (month == null) figure else Money.format(if (over) -left else left))
     setTextViewText(R.id.note, note)
+    // The home screen would read this one in the phone's language.
+    setContentDescription(R.id.add, context.getString(R.string.add))
 
     // The widget follows the phone's theme, which picks between the two values itself.
     setBoth(R.id.root, "setBackgroundTintList") { it.card }
@@ -74,8 +78,8 @@ private fun views(context: Context, budget: Budget) = RemoteViews(context.packag
     setBoth(R.id.add, "setBackgroundTintList") { it.signal }
     setInk(R.id.add, "setColorFilter") { it.onSignal }
 
-    setOnClickPendingIntent(R.id.root, open(context, Intent.ACTION_MAIN))
-    setOnClickPendingIntent(R.id.add, open(context, MainActivity.ACTION_ADD))
+    setOnClickPendingIntent(R.id.root, open(app, Intent.ACTION_MAIN))
+    setOnClickPendingIntent(R.id.add, open(app, MainActivity.ACTION_ADD))
 }
 
 private fun RemoteViews.setInk(id: Int, method: String, color: (DiodeColors) -> androidx.compose.ui.graphics.Color) =

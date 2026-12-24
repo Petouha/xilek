@@ -38,12 +38,14 @@ import com.petouha.xilek.budget.Category
 import com.petouha.xilek.budget.Envelope
 import com.petouha.xilek.budget.EnvelopeChoice
 import com.petouha.xilek.budget.HabitChoice
+import com.petouha.xilek.budget.Language
 import com.petouha.xilek.budget.Month
 import com.petouha.xilek.budget.NewMonth
 import com.petouha.xilek.budget.leftInEnvelopes
 import com.petouha.xilek.budget.proposeMonth
 import com.petouha.xilek.budget.startMonth
 import com.petouha.xilek.budget.totals
+import com.petouha.xilek.budget.translatedTo
 import java.time.LocalDate
 import kotlinx.serialization.json.Json
 
@@ -60,16 +62,17 @@ fun PaidScreen(
     today: LocalDate,
     onBack: (() -> Unit)?,
     onStart: (Budget) -> Unit,
+    onLanguage: (Language) -> Unit,
     footer: @Composable () -> Unit = {},
 ) {
-    var new by rememberSaveable(stateSaver = newMonthSaver) { mutableStateOf(budget.proposeMonth(today)) }
+    var new by rememberSaveable(stateSaver = newMonthSaver) { mutableStateOf(budget.proposeMonth(today, AppLanguage.current)) }
     var initialSavings by rememberSaveable { mutableLongStateOf(budget.initialSavings) }
     val editor = remember { AmountEditor() }
     val open = { title: String, cents: Long, onSave: (Long) -> Unit -> editor.open(AmountEdit(title, cents, onSave = onSave)) }
 
     val context = LocalContext.current
     // The real computation, not a copy: what is announced as left here will be the month's.
-    val started = budget.copy(initialSavings = initialSavings).startMonth(new)
+    val started = budget.copy(initialSavings = initialSavings).startMonth(new, AppLanguage.current)
     val left = started.month?.totals(started.categories)?.left ?: 0
     val payTitle = stringResource(R.string.pay_amount)
     val savingsTitle = stringResource(R.string.initial_savings)
@@ -88,6 +91,13 @@ fun PaidScreen(
         },
         overlay = { with(editor) { Host() } },
     ) {
+        // The very first choice: everything below is written in that language.
+        if (budget.month == null) {
+            LanguageControl { language ->
+                new = new.translatedTo(language, budget.categories)
+                onLanguage(language)
+            }
+        }
         BackHeader(stringResource(R.string.paid), onBack)
         Column(
             Modifier.clickable(role = Role.Button) { open(payTitle, new.pay) { new = new.copy(pay = it) } }.padding(vertical = 8.dp),
@@ -107,7 +117,7 @@ fun PaidScreen(
         DiodeTextField(stringResource(R.string.month_name), new.name, { new = new.copy(name = it) })
         DiodeCard {
             ValueRow(stringResource(R.string.paid_on), new.paidOn.spoken()) {
-                pickDate(context, new.paidOn, to = today) { new = new.paidOn(it) }
+                pickDate(context, new.paidOn, to = today) { new = new.paidOn(it, AppLanguage.current) }
             }
             ValueRow(stringResource(R.string.next_pay), new.nextPay.spoken()) {
                 pickDate(context, new.nextPay, from = new.paidOn.plusDays(1)) { new = new.copy(nextPay = it) }

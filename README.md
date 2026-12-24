@@ -6,7 +6,8 @@ A monthly budget app for Android. It answers one question: **how much can I stil
 next payday?**
 
 **[Download the latest APK](https://github.com/Petouha/xilek/releases/latest)** (Android 12 or later).
-The app itself is in French.
+The app speaks English and French: you
+choose on the first screen, and can change it in the settings.
 
 <p align="center"><img src="docs/images/screens.png" alt="Four screens of Xilek: the month, adding an expense, a category with its envelopes, and savings"></p>
 

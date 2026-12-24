@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import com.petouha.xilek.R
+import com.petouha.xilek.budget.translatedTo
 import com.petouha.xilek.storage.exportBudget
 import com.petouha.xilek.storage.importBudget
 import kotlinx.coroutines.Dispatchers
@@ -38,7 +39,7 @@ fun rememberRestore(shell: Shell, onError: (String) -> Unit): () -> Unit {
     val launcher = rememberLauncherForActivityResult(OpenDocument()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         scope.launch {
-            val restored = withContext(Dispatchers.IO) { importBudget(resolver, uri) }
+            val restored = withContext(Dispatchers.IO) { importBudget(resolver, uri)?.translatedTo(AppLanguage.current) }
             if (restored == null) {
                 onError(shell.text(R.string.not_a_backup))
             } else {
