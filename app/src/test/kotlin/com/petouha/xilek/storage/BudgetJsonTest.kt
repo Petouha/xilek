@@ -1,0 +1,60 @@
+package com.petouha.xilek.storage
+
+import com.petouha.xilek.budget.Budget
+import com.petouha.xilek.budget.Category
+import com.petouha.xilek.budget.Envelope
+import com.petouha.xilek.budget.Habit
+import com.petouha.xilek.budget.Month
+import com.petouha.xilek.budget.Movement
+import com.petouha.xilek.budget.MovementKind
+import com.petouha.xilek.budget.proposeMonth
+import com.petouha.xilek.budget.setEnvelope
+import com.petouha.xilek.budget.startMonth
+import com.petouha.xilek.budget.startingBudget
+import java.time.LocalDate
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
+import org.junit.Test
+
+class BudgetJsonTest {
+    private val payday = LocalDate.of(2026, 12, 21)
+
+    @Test fun `what is read back is what was written`() {
+        val first = startingBudget().let { it.startMonth(it.proposeMonth(payday).copy(pay = 200_000)) }
+        val second = first.startMonth(first.proposeMonth(LocalDate.of(2027, 1, 28)))
+        val envelopes = first.setEnvelope("loisirs", 7_000, "Shopping").copy(pausedEnvelopes = listOf(Envelope("quotidien", null, 40_000)))
+        for (budget in listOf(startingBudget(), first, second, envelopes)) assertEquals(budget, BudgetJson.decode(BudgetJson.encode(budget)))
+    }
+
+    /**
+     * A real version 1 file, frozen. If this test breaks, the app could no longer read the data
+     * already on phones: convert the old format, do not correct this text.
+     */
+    @Test fun `a version 1 file can still be read`() {
+        val saved = """{"version":1,"budget":{"categories":[{"id":"charges","name":"Charges","lines":["Loyer"],"envelope":null},{"id":"quotidien","name":"Quotidien","lines":[],"envelope":40000},{"id":"economies","name":"Économies","lines":[],"envelope":null}],"habits":[{"categoryId":"charges","line":"Loyer","cents":60000}],"initialSavings":109000,"month":{"name":"Janvier","paidOn":"2026-12-21","nextPay":"2027-01-27","pay":200000,"movements":[{"id":1,"kind":"Expense","cents":60000,"date":"2026-12-21","categoryId":"charges","line":"Loyer","note":""},{"id":2,"kind":"Income","cents":5000,"date":"2026-12-22","categoryId":null,"line":null,"note":"Remboursement"}],"latestId":2},"closedMonths":[]}}"""
+        val expected = Budget(
+            categories = listOf(Category("charges", "Charges", listOf("Loyer")), Category("quotidien", "Quotidien", envelope = 40_000), Category("economies", "Économies")),
+            habits = listOf(Habit("charges", "Loyer", 60_000)),
+            initialSavings = 109_000,
+            month = Month(
+                "Janvier", payday, LocalDate.of(2027, 1, 27), 200_000,
+                listOf(
+                    Movement(1, MovementKind.Expense, 60_000, payday, "charges", "Loyer"),
+                    Movement(2, MovementKind.Income, 5_000, LocalDate.of(2026, 12, 22), note = "Remboursement"),
+                ),
+                latestId = 2,
+            ),
+        )
+        assertEquals(expected, BudgetJson.decode(saved))
+    }
+
+    @Test fun `a file with a missing category is refused`() {
+        val broken = BudgetJson.encode(startingBudget()).replace("\"id\":\"charges\"", "\"id\":\"autre\"")
+        assertThrows(IllegalArgumentException::class.java) { BudgetJson.decode(broken) }
+    }
+
+    @Test fun `a file of an unknown version is refused`() {
+        val future = BudgetJson.encode(startingBudget()).replace("\"version\":1", "\"version\":2")
+        assertThrows(IllegalArgumentException::class.java) { BudgetJson.decode(future) }
+    }
+}

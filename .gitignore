@@ -1,0 +1,12 @@
+.gradle/
+build/
+local.properties
+.idea/
+*.iml
+.kotlin/
+mockup/lib/
+# Signing keys never belong here.
+*.keystore
+*.jks
+# Local notes.
+suivi.md

@@ -1,0 +1,42 @@
+package com.petouha.xilek.ui
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
+import androidx.compose.ui.res.stringResource
+import com.petouha.diode.DiodeCard
+import com.petouha.diode.ValueRow
+import com.petouha.diode.money.Money
+import com.petouha.xilek.R
+import com.petouha.xilek.budget.Movement
+import com.petouha.xilek.budget.MovementKind
+import com.petouha.xilek.budget.category
+import com.petouha.xilek.budget.latestFirst
+
+/** The dot pictogram of a category. */
+fun glyphOf(categoryId: String) = when (categoryId) {
+    "charges" -> "⌂"
+    "quotidien" -> "◡"
+    "loisirs" -> "☼"
+    "imprevus" -> "⚡"
+    else -> "◈"
+}
+
+@Composable
+fun MovementRow(shell: Shell, m: Movement, withCategory: Boolean = true) {
+    val category = m.categoryId?.let { shell.budget.category(it).name }
+    val title = when (m.kind) {
+        MovementKind.Income -> stringResource(R.string.income)
+        MovementKind.Withdrawal -> stringResource(R.string.withdrawn)
+        MovementKind.Expense -> m.line ?: category.orEmpty()
+    }
+    val note = listOfNotNull(category.takeIf { withCategory && m.line != null }, m.note.ifEmpty { null }).joinToString(", ")
+    ValueRow(title, (if (m.kind == MovementKind.Expense) "" else "+ ") + Money.format(m.cents), note) { shell.edit(m) }
+}
+
+@Composable
+fun MovementsByDay(shell: Shell, movements: List<Movement>, withCategory: Boolean) {
+    movements.latestFirst().groupBy { it.date }.forEach { (day, moves) ->
+        GroupLabel(if (day == shell.today) stringResource(R.string.today) else day.spokenWithWeekday())
+        DiodeCard { moves.forEach { key(it.id) { MovementRow(shell, it, withCategory) } } }
+    }
+}

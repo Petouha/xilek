@@ -1,0 +1,6 @@
+# What Android compiles ahead instead of interpreting it on every start. Compose already brings
+# its own list; this one adds the app, Diode and the reading of the file.
+HSPLcom/petouha/**;->**(**)**
+Lcom/petouha/**;
+HSPLkotlinx/serialization/**;->**(**)**
+Lkotlinx/serialization/**;

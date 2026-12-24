@@ -1,0 +1,35 @@
+html { scrollbar-width: none; }
+body { margin: 0; }
+main { display: grid; gap: 12px; align-content: start; max-width: 480px; min-height: 100dvh; margin: auto; padding: 44px 14px 120px; box-sizing: border-box; }
+.head { display: grid; gap: 2px; padding: 0 6px 10px; }
+.head.back { grid-template-columns: auto 1fr; align-items: center; gap: 14px; padding: 0 0 10px; }
+.left { display: grid; gap: 14px; }
+.label { padding: 14px 6px 0; display: flex; justify-content: space-between; align-items: baseline; }
+.link { appearance: none; border: 0; background: none; color: var(--diode-text-muted); font: var(--diode-body); min-height: 48px; padding: 0 6px; margin: -14px 0; cursor: pointer; text-decoration: underline; text-underline-offset: 4px; }
+.big { padding: 4px 6px 10px; display: grid; gap: 6px; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.classes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.classes button { appearance: none; border: 0; cursor: pointer; display: grid; gap: 22px; align-content: space-between; min-height: 116px; padding: 16px; border-radius: var(--diode-radius-card); background: var(--diode-control); color: var(--diode-text); font: var(--diode-body); text-align: start; transition: scale .16s ease-out; }
+.classes button:active { scale: .96; }
+.classes button:last-child:nth-child(odd) { grid-column: 1 / -1; min-height: 88px; }
+.classes button:focus-visible, .amount:focus-visible, .link:focus-visible { outline: 3px solid var(--diode-outline); outline-offset: 2px; }
+.classes diode-dots { height: 26px; }
+.diode-row diode-dots { flex: none; width: 22px; height: 22px; }
+.what { display: grid; gap: 1px; }
+.what small { font: var(--diode-support); color: var(--diode-text-muted); overflow-wrap: anywhere; }
+.group-body { flex: 1; display: grid; gap: 8px; }
+.group-body > span { display: flex; justify-content: space-between; gap: 12px; }
+.amount { appearance: none; border: 0; background: none; color: inherit; padding: 0; text-align: start; cursor: pointer; justify-self: start; border-radius: 12px; }
+.sheet-input { background: var(--diode-control); }
+.sheet-list .diode-row { background: var(--diode-control); }
+.diode-sheet .diode-segmented { background: var(--diode-page); }
+.empty { padding: 20px; color: var(--diode-text-muted); }
+.in { color: var(--diode-text); }
+.widget { flex-direction: row; align-items: center; justify-content: space-between; }
+.widget .left { gap: 10px; }
+.widget diode-dots { height: 44px; }
+.widget button { width: 60px; height: 60px; background: var(--diode-signal); color: var(--diode-on-signal); }
+.name { appearance: none; border: 0; background: none; color: var(--diode-text); font: var(--diode-title); letter-spacing: var(--diode-title-tracking); width: 100%; padding: 0; outline: 0; border-bottom: 2px solid var(--diode-control); }
+.name:focus { border-color: var(--diode-outline); }
+.diode-row .cents { width: 92px; text-align: right; appearance: none; border: 0; background: none; color: inherit; font: inherit; min-height: 40px; border-radius: 8px; }
+.diode-row .cents:focus { outline: 2px solid var(--diode-outline); }

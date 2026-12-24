@@ -1,0 +1,182 @@
+package com.petouha.xilek.ui
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.dp
+import com.petouha.diode.Diode
+import com.petouha.diode.DiodeBottomBar
+import com.petouha.diode.DiodeButton
+import com.petouha.diode.DiodeCard
+import com.petouha.diode.DiodeCheckRow
+import com.petouha.diode.DiodeScaffold
+import com.petouha.diode.DiodeText
+import com.petouha.diode.DiodeTextField
+import com.petouha.diode.DiodeValue
+import com.petouha.diode.Emphasis
+import com.petouha.diode.ValueRow
+import com.petouha.diode.money.Money
+import com.petouha.xilek.R
+import com.petouha.xilek.budget.Budget
+import com.petouha.xilek.budget.Category
+import com.petouha.xilek.budget.Envelope
+import com.petouha.xilek.budget.EnvelopeChoice
+import com.petouha.xilek.budget.HabitChoice
+import com.petouha.xilek.budget.Month
+import com.petouha.xilek.budget.NewMonth
+import com.petouha.xilek.budget.leftInEnvelopes
+import com.petouha.xilek.budget.proposeMonth
+import com.petouha.xilek.budget.startMonth
+import com.petouha.xilek.budget.totals
+import java.time.LocalDate
+import kotlinx.serialization.json.Json
+
+// Keeps the input when Android recreates the screen: rotation, theme, a trip to another app.
+private val newMonthSaver = Saver<NewMonth, String>(
+    save = { Json.encodeToString(NewMonth.serializer(), it) },
+    restore = { Json.decodeFromString(NewMonth.serializer(), it) },
+)
+
+/** Payday. Also the first screen: [onBack] is then null, there is nothing behind it. */
+@Composable
+fun PaidScreen(
+    budget: Budget,
+    today: LocalDate,
+    onBack: (() -> Unit)?,
+    onStart: (Budget) -> Unit,
+    footer: @Composable () -> Unit = {},
+) {
+    var new by rememberSaveable(stateSaver = newMonthSaver) { mutableStateOf(budget.proposeMonth(today)) }
+    var initialSavings by rememberSaveable { mutableLongStateOf(budget.initialSavings) }
+    val editor = remember { AmountEditor() }
+    val open = { title: String, cents: Long, onSave: (Long) -> Unit -> editor.open(AmountEdit(title, cents, onSave = onSave)) }
+
+    val context = LocalContext.current
+    // The real computation, not a copy: what is announced as left here will be the month's.
+    val started = budget.copy(initialSavings = initialSavings).startMonth(new)
+    val left = started.month?.totals(started.categories)?.left ?: 0
+    val payTitle = stringResource(R.string.pay_amount)
+    val savingsTitle = stringResource(R.string.initial_savings)
+
+    DiodeScaffold(
+        bottomBar = {
+            DiodeBottomBar {
+                DiodeButton(
+                    stringResource(R.string.start_month, new.name.trim().inSentence()),
+                    { onStart(started) },
+                    Modifier.fillMaxWidth(),
+                    Emphasis.Primary,
+                    enabled = new.pay > 0 && new.name.isNotBlank(),
+                )
+            }
+        },
+        overlay = { with(editor) { Host() } },
+    ) {
+        BackHeader(stringResource(R.string.paid), onBack)
+        Column(
+            Modifier.clickable(role = Role.Button) { open(payTitle, new.pay) { new = new.copy(pay = it) } }.padding(vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            DiodeText(Money.format(new.pay), Diode.type.display, color = if (new.pay == 0L) Diode.colors.outline else Diode.colors.text)
+            DiodeText(stringResource(if (new.pay == 0L) R.string.set_pay else R.string.change_pay), Diode.type.support, color = Diode.colors.textMuted)
+        }
+        // At the top, to see it move while filling in what comes back every month.
+        if (new.pay > 0) {
+            DiodeValue(
+                stringResource(if (left >= 0) R.string.will_be_left else R.string.will_be_missing, Money.format(if (left >= 0) left else -left)),
+                modifier = Modifier.padding(bottom = 8.dp),
+                color = if (left >= 0) Diode.colors.text else Diode.colors.signalText,
+            )
+        }
+        DiodeTextField(stringResource(R.string.month_name), new.name, { new = new.copy(name = it) })
+        DiodeCard {
+            ValueRow(stringResource(R.string.paid_on), new.paidOn.spoken()) {
+                pickDate(context, new.paidOn, to = today) { new = new.paidOn(it) }
+            }
+            ValueRow(stringResource(R.string.next_pay), new.nextPay.spoken()) {
+                pickDate(context, new.nextPay, from = new.paidOn.plusDays(1)) { new = new.copy(nextPay = it) }
+            }
+            if (budget.month == null) {
+                ValueRow(savingsTitle, Money.format(initialSavings)) { open(savingsTitle, initialSavings) { initialSavings = it } }
+            }
+        }
+        budget.month?.let { WhatIsLeft(it, budget.categories) }
+        if (new.habits.isNotEmpty()) {
+            GroupLabel(stringResource(R.string.habits))
+            DiodeCard {
+                new.habits.forEachIndexed { i, choice ->
+                    val change = { changed: HabitChoice -> new = new.copy(habits = new.habits.toMutableList().also { it[i] = changed }) }
+                    DiodeCheckRow(
+                        choice.habit.line,
+                        choice.kept,
+                        { change(choice.copy(kept = it)) },
+                        trailing = if (choice.habit.cents == 0L) stringResource(R.string.to_fill) else Money.format(choice.habit.cents),
+                        onTrailingClick = {
+                            open(choice.habit.line, choice.habit.cents) { change(choice.copy(habit = choice.habit.copy(cents = it))) }
+                        },
+                    )
+                }
+            }
+        }
+        if (new.envelopes.isNotEmpty()) {
+            GroupLabel(stringResource(R.string.envelopes_to_keep))
+            DiodeCard {
+                new.envelopes.forEachIndexed { i, choice ->
+                    val change = { changed: EnvelopeChoice -> new = new.copy(envelopes = new.envelopes.toMutableList().also { it[i] = changed }) }
+                    val name = choice.envelope.nameIn(budget.categories)
+                    DiodeCheckRow(
+                        name,
+                        choice.kept,
+                        { change(choice.copy(kept = it)) },
+                        trailing = Money.format(choice.envelope.cents),
+                        onTrailingClick = {
+                            open(name, choice.envelope.cents) { change(choice.copy(envelope = choice.envelope.copy(cents = it))) }
+                        },
+                    )
+                }
+            }
+        }
+        footer()
+    }
+}
+
+private fun Envelope.nameIn(categories: List<Category>) = line ?: categories.first { it.id == categoryId }.name
+
+/** What the closing month pays into savings, and where it comes from. */
+@Composable
+private fun WhatIsLeft(month: Month, categories: List<Category>) {
+    val totals = month.totals(categories)
+    val envelopes = month.leftInEnvelopes(categories)
+    if (envelopes.isEmpty() && totals.left <= 0) return
+    GroupLabel(stringResource(R.string.left_goes_to_savings))
+    Column(Modifier.padding(horizontal = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        envelopes.forEach { LeftRow(it.nameIn(categories), Money.format(it.cents)) }
+        if (totals.left > 0) LeftRow(stringResource(R.string.left_free), Money.format(totals.left))
+        if (totals.left < 0) LeftRow(stringResource(R.string.left_overspent), Money.format(totals.left))
+        LeftRow(stringResource(R.string.to_savings), "+ " + Money.format(totals.unspent), Diode.type.heading)
+    }
+}
+
+@Composable
+private fun LeftRow(name: String, value: String, style: TextStyle = Diode.type.body) {
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        DiodeText(name, style, Modifier.weight(1f))
+        DiodeText(value, style)
+    }
+}

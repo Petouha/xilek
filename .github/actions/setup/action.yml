@@ -1,0 +1,15 @@
+name: Set up the build
+description: Diode next to Xilek, Java and Gradle. The Android SDK is already on GitHub's machine.
+runs:
+  using: composite
+  steps:
+    - uses: actions/checkout@v7
+      with:
+        repository: Petouha/diode
+        persist-credentials: false
+        path: diode
+    - uses: actions/setup-java@v6
+      with:
+        distribution: temurin
+        java-version: 21
+    - uses: gradle/actions/setup-gradle@v6

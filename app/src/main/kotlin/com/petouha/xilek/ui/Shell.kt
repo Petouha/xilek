@@ -1,0 +1,187 @@
+@file:UseSerializers(LocalDateSerializer::class)
+
+package com.petouha.xilek.ui
+
+import android.content.res.Resources
+import androidx.annotation.StringRes
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.setValue
+import com.petouha.diode.money.Money
+import com.petouha.xilek.R
+import com.petouha.xilek.budget.Budget
+import com.petouha.xilek.budget.LocalDateSerializer
+import com.petouha.xilek.budget.Movement
+import com.petouha.xilek.budget.MovementKind
+import com.petouha.xilek.budget.category
+import com.petouha.xilek.budget.habit
+import com.petouha.xilek.budget.spentOn
+import com.petouha.xilek.storage.BudgetStore
+import java.time.LocalDate
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.UseSerializers
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.serializer
+
+enum class Place { Month, Movements, Category, Settings, Paid }
+
+@Serializable
+data class Route(val place: Place, val categoryId: String? = null)
+
+enum class MoveStep { Amount, Category, Details }
+
+/** What a sheet is taking in. Nothing is saved before its last button. */
+@Serializable
+sealed interface Sheet
+
+@Serializable
+data class MoveSheet(
+    val date: LocalDate,
+    val step: MoveStep = MoveStep.Amount,
+    val kind: MovementKind = MovementKind.Expense,
+    val typed: String = "",
+    val categoryId: String? = null,
+    val line: String? = null,
+    /** Null as long as the new line field is closed. */
+    val newLine: String? = null,
+    val note: String = "",
+    /** The movement being edited, or null for a new one. */
+    val id: Long? = null,
+    /** The kind and the category are already decided: they are not asked again. */
+    val fixed: Boolean = false,
+    /** Opened from a line: that is not asked again either. */
+    val lineFixed: Boolean = false,
+) : Sheet {
+    val cents: Long get() = Money.parse(typed) ?: 0
+}
+
+@Serializable
+data class LineSheet(
+    val categoryId: String,
+    val old: String,
+    val name: String,
+    val monthly: Boolean,
+    val typed: String,
+    val changingAmount: Boolean = false,
+    val typedEnvelope: String = "",
+    val changingEnvelope: Boolean = false,
+) : Sheet {
+    val cents: Long get() = Money.parse(typed) ?: 0
+    val envelope: Long get() = Money.parse(typedEnvelope) ?: 0
+}
+
+/** A name to write: a new line of [categoryId], or the current month if it is null. */
+@Serializable
+data class NameSheet(val categoryId: String?, val name: String = "") : Sheet
+
+/** Keeps a state when Android recreates the screen: rotation, theme, a trip to another app. */
+inline fun <reified T : Any> jsonSaver() = Saver<T?, String>(
+    save = { value -> value?.let { Json.encodeToString(serializer<T>(), it) } },
+    restore = { Json.decodeFromString(serializer<T>(), it) },
+)
+
+@Serializable
+data class Stack(val routes: List<Route> = listOf(Route(Place.Month)))
+
+class Undo(val message: String, val before: Budget)
+
+/** Where we are, what is open, and the way to change the budget. */
+@Stable
+class Shell(
+    private val store: BudgetStore,
+    private val resources: Resources,
+    stack: MutableState<Stack?>,
+    sheet: MutableState<Sheet?>,
+    sheetOpen: MutableState<Boolean>,
+    private val now: () -> LocalDate,
+) {
+    private var stack by stack
+
+    /** Stays filled while the sheet closes, otherwise it would empty before your eyes. */
+    var sheet by sheet
+        private set
+    var sheetOpen by sheetOpen
+        private set
+    var undo by mutableStateOf<Undo?>(null)
+        private set
+
+    /** The sheet for amounts that are not movements: envelope, pay. */
+    val editor = AmountEditor()
+
+    /** A month has just begun: its screen starts from a full grid, only once. */
+    var arriving by mutableStateOf(false)
+        private set
+
+    val budget: Budget get() = store.budget
+    val today: LocalDate get() = now()
+    private val routes: List<Route> get() = stack?.routes ?: Stack().routes
+    val route: Route get() = routes.last()
+    val canGoBack: Boolean get() = routes.size > 1
+
+    fun text(@StringRes id: Int, vararg args: Any): String = resources.getString(id, *args)
+
+    private fun move(to: List<Route>) {
+        stack = Stack(to)
+        sheetOpen = false
+        undo = null
+    }
+
+    fun go(route: Route) = move(routes + route)
+    fun back() = move(routes.dropLast(1))
+    fun goHome() = move(listOf(Route(Place.Month)))
+    fun goToSettings() = move(listOf(Route(Place.Month), Route(Place.Settings)))
+
+    fun show(next: Sheet) {
+        sheet = next
+        sheetOpen = true
+        undo = null
+    }
+
+    fun closeSheet() {
+        sheetOpen = false
+    }
+
+    fun add() = show(MoveSheet(today, categoryId = route.categoryId, fixed = route.categoryId != null))
+
+    fun edit(m: Movement) = show(
+        MoveSheet(m.date, MoveStep.Details, m.kind, typedFrom(m.cents), m.categoryId, m.line, note = m.note, id = m.id, fixed = true),
+    )
+
+    fun openLine(categoryId: String, line: String) {
+        val cents = budget.month?.spentOn(categoryId, line) ?: 0
+        val envelope = budget.category(categoryId).lineEnvelopes[line] ?: 0
+        show(LineSheet(categoryId, line, line, budget.habit(categoryId, line) != null, typedFrom(cents), typedEnvelope = typedFrom(envelope)))
+    }
+
+    fun startMonth(started: Budget) {
+        arriving = true
+        goHome()
+        change(text(R.string.month_starts, started.month?.name.orEmpty())) { started }
+    }
+
+    fun arrived() {
+        arriving = false
+    }
+
+    /**
+     * Applies [edit] and offers to undo it. An action that changes nothing leaves the previous undo
+     * in place: a second tap on delete must not prevent getting the expense back.
+     */
+    fun change(message: String, edit: (Budget) -> Budget) {
+        val before = budget
+        val after = edit(before)
+        sheetOpen = false
+        if (after == before) return
+        store.update { after }
+        undo = Undo(message, before)
+    }
+
+    fun undoLast() {
+        val last = undo ?: return
+        store.update { last.before }
+        undo = null
+    }
+}

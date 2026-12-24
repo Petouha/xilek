@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- White: the widget sets the real color, from Diode. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <corners android:radius="@android:dimen/system_app_widget_background_radius" />
+    <solid android:color="@android:color/white" />
+</shape>

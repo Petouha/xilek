@@ -1,0 +1,143 @@
+package com.petouha.xilek.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import com.petouha.diode.*
+import com.petouha.diode.money.*
+import com.petouha.xilek.R
+import com.petouha.xilek.budget.Category
+import com.petouha.xilek.budget.Month
+import com.petouha.xilek.budget.SAVINGS_ID
+import com.petouha.xilek.budget.Totals
+import com.petouha.xilek.budget.dayNumber
+import com.petouha.xilek.budget.daysLeft
+import com.petouha.xilek.budget.latestFirst
+import com.petouha.xilek.budget.length
+import com.petouha.xilek.budget.spentIn
+import com.petouha.xilek.budget.totals
+import kotlinx.coroutines.delay
+
+private const val LATEST_SHOWN = 4
+
+// Time to see the full grid before the fixed costs switch it off.
+private const val FULL_GRID_MILLIS = 450L
+
+@Composable
+fun MonthPage(shell: Shell, month: Month) {
+    val budget = shell.budget
+    val totals = month.totals(budget.categories)
+    var full by remember { mutableStateOf(shell.arriving) }
+    LaunchedEffect(Unit) {
+        if (!full) return@LaunchedEffect
+        shell.arrived()
+        delay(FULL_GRID_MILLIS)
+        full = false
+    }
+    Column(Modifier.padding(top = 20.dp, bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        DiodeText(month.name, Diode.type.title)
+        DiodeText(stringResource(R.string.paid_on_date, month.paidOn.spoken()), Diode.type.support, color = Diode.colors.textMuted)
+    }
+    TileGrid {
+        Tile(TileSpan.Banner, now = totals.left >= 0) { Left(if (full) Totals(totals.total, 0, 0, 0) else totals) }
+        val days = month.daysLeft(shell.today).toInt()
+        Tile(TileSpan.Square, shape = DiodeShapes.round, onClick = { shell.go(Route(Place.Paid)) }) {
+            Dial(
+                month.dayNumber(shell.today),
+                month.length,
+                pluralStringResource(R.plurals.day_word, days),
+                pluralStringResource(R.plurals.dial_description, days, days, month.nextPay.spoken()),
+                figure = days.toString(),
+            )
+        }
+        FigureTile(
+            stringResource(R.string.savings),
+            Money.format(budget.savings),
+            stringResource(R.string.saved_this_month, Money.format(month.spentIn(SAVINGS_ID))),
+        ) { shell.go(Route(Place.Category, SAVINGS_ID)) }
+    }
+    DiodeCard {
+        budget.categories.filter { it.id != SAVINGS_ID }.forEach { c ->
+            CategoryHeader(c, month.spentIn(c.id)) { shell.go(Route(Place.Category, c.id)) }
+        }
+    }
+    DiodeText(stringResource(R.string.latest_movements), Diode.type.heading, Modifier.padding(top = 12.dp))
+    if (month.movements.isEmpty()) {
+        DiodeText(stringResource(R.string.nothing_yet), color = Diode.colors.textMuted)
+    } else {
+        DiodeCard { month.movements.latestFirst().take(LATEST_SHOWN).forEach { key(it.id) { MovementRow(shell, it) } } }
+        DiodeButton(stringResource(R.string.see_all), { shell.go(Route(Place.Movements)) }, Modifier.fillMaxWidth(), Emphasis.Quiet)
+    }
+}
+
+/** A category on the month screen. The meter only exists with an envelope. */
+@Composable
+private fun CategoryHeader(category: Category, spent: Long, onClick: () -> Unit) {
+    val limit = category.envelope?.takeIf { it > 0 }
+    GroupHeader(
+        category.name,
+        Money.format(spent),
+        note = if (limit == null) "" else envelopeState(limit, spent),
+        progress = limit?.let { (spent.toDouble() / it).toFloat() },
+        glyph = glyphOf(category.id),
+        onClick = onClick,
+    )
+}
+
+/** What is left to spend, and the month in a hundred dots. */
+@Composable
+private fun Left(totals: Totals) {
+    val over = totals.left < 0
+    val shown = if (over) -totals.left else totals.left
+    Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            DotText(
+                Money.digits(shown),
+                // Room for the red dot, in the corner.
+                Modifier.padding(end = 16.dp),
+                maxPitch = 9.dp,
+                color = if (over) Diode.colors.signalText else Diode.colors.text,
+                spokenText = Money.format(shown),
+            )
+            DiodeText(stringResource(if (over) R.string.over_total else R.string.left_of_total, Money.format(totals.total)))
+        }
+        DotGrid(
+            listOf(
+                DotPart(DotTone.Unlit, totals.spent - totals.latest),
+                DotPart(DotTone.Signal, totals.latest),
+                DotPart(DotTone.Dim, totals.reserved),
+            ),
+            totals.total,
+            stringResource(R.string.grid_description, Money.format(totals.spent), Money.format(totals.reserved)),
+        )
+        if (!over) {
+            DotLegend(
+                listOf(
+                    DotTone.Lit to stringResource(R.string.free),
+                    DotTone.Dim to stringResource(R.string.reserved),
+                    DotTone.Signal to stringResource(R.string.latest),
+                    DotTone.Unlit to stringResource(R.string.spent),
+                ),
+            )
+        }
+    }
+}
+
+@Composable
+fun MovementsPage(shell: Shell, month: Month) {
+    BackHeader(stringResource(R.string.movements), shell::back)
+    if (month.movements.isEmpty()) DiodeText(stringResource(R.string.nothing_yet), color = Diode.colors.textMuted)
+    MovementsByDay(shell, month.movements, withCategory = true)
+}

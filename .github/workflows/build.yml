@@ -1,0 +1,75 @@
+name: Build
+
+on:
+  push:
+    # A release tag points to a commit that is already built: only branches start a build.
+    branches: ["**"]
+    paths-ignore: ["**.md", "mockup/**"]
+  workflow_dispatch:
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: xilek
+      - uses: ./xilek/.github/actions/setup
+      - name: Write the signing key
+        env:
+          KEYSTORE: ${{ secrets.KEYSTORE }}
+        run: |
+          test -n "$KEYSTORE" || { echo "::error::The KEYSTORE secret is missing: the APK would not have the right signature."; exit 1; }
+          base64 -d <<<"$KEYSTORE" >"$RUNNER_TEMP/xilek.keystore"
+      - name: Tests and APK
+        env:
+          XILEK_KEYSTORE: ${{ runner.temp }}/xilek.keystore
+        run: ./gradlew :app:testDebugUnitTest :app:assembleRelease --console=plain
+        working-directory: xilek
+      - uses: actions/upload-artifact@v7
+        with:
+          name: xilek-apk
+          path: xilek/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+
+  # Each flow starts from an empty app, in its own emulator: they all play at the same time.
+  flows:
+    needs: apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        flow: [expenses, savings, widget, backup]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: xilek-apk
+          path: apk
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: default
+          arch: x86_64
+          profile: pixel_7
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash scripts/flows.sh ${{ matrix.flow }} apk/app-release.apk screenshots
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: screenshots-${{ matrix.flow }}
+          path: screenshots/

@@ -1,0 +1,11 @@
+format: icon
+
+.........
+.wwwwwww.
+wwggrdddw
+wwggrdwww
+wwggrdwrw
+wwggddwww
+wwggddddw
+.wwwwwww.
+.........
