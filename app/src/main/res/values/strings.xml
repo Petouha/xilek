@@ -149,4 +149,17 @@
     <string name="diode_erase">Erase</string>
     <string name="diode_clear">Clear all</string>
     <string name="diode_decimal">Decimal point</string>
+
+    <!-- Updates -->
+    <string name="updates">Updates</string>
+    <string name="look_for_update">Look for an update</string>
+    <string name="update_note">Version %1$s. Xilek only goes online here.</string>
+    <string name="looking">Looking…</string>
+    <string name="up_to_date">Version %1$s is the latest.</string>
+    <string name="unreachable">GitHub cannot be reached. Try again later.</string>
+    <string name="install_version">Install version %1$s</string>
+    <string name="install_note">Android will ask you to confirm.</string>
+    <string name="downloading">Downloading…</string>
+    <string name="update_failed">The update could not be installed. Try again.</string>
+    <string name="megabytes">%1$s MB</string>
 </resources>

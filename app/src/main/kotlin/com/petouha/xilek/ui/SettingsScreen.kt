@@ -78,4 +78,7 @@ fun SettingsPage(shell: Shell, month: Month) {
         ValueRow(stringResource(R.string.restore), "", stringResource(R.string.restore_note)) { restore() }
     }
     if (backupNote.isNotEmpty()) DiodeText(backupNote, Diode.type.support)
+
+    GroupLabel(stringResource(R.string.updates))
+    UpdateRow()
 }

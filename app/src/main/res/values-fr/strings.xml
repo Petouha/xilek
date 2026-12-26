@@ -148,4 +148,17 @@
     <string name="diode_erase">Effacer</string>
     <string name="diode_clear">Tout effacer</string>
     <string name="diode_decimal">Virgule</string>
+
+    <!-- Updates -->
+    <string name="updates">Mises à jour</string>
+    <string name="look_for_update">Chercher une mise à jour</string>
+    <string name="update_note">Version %1$s. Xilek ne va sur Internet qu\'ici.</string>
+    <string name="looking">Recherche…</string>
+    <string name="up_to_date">La version %1$s est la dernière.</string>
+    <string name="unreachable">GitHub est injoignable. Réessaie plus tard.</string>
+    <string name="install_version">Installer la version %1$s</string>
+    <string name="install_note">Android te demandera de confirmer.</string>
+    <string name="downloading">Téléchargement…</string>
+    <string name="update_failed">La mise à jour n\'a pas pu être installée. Réessaie.</string>
+    <string name="megabytes">%1$s Mo</string>
 </resources>

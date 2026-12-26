@@ -241,6 +241,12 @@ backup() {
   see "Backup saved\."
   shot backup
 
+  # GitHub limits the questions from one address, and its machines share theirs: no answer is fine too
+  scroll_down
+  tap "Look for an update"
+  see "Version .* is the latest\.|GitHub cannot be reached.*"
+  shot update
+
   adb shell input keyevent KEYCODE_HOME
   adb shell pm clear "$app" >/dev/null
   sleep 5 # Android is still erasing after it returns, and would kill an app reopened too early

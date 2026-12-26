@@ -16,8 +16,10 @@ choose on the first screen, and can change it in the settings.
 - **Envelopes** reserve money for a category or for a single line, such as restaurants.
 - **On payday**, your habits come back and everything left goes to savings.
 - **A widget** shows what is left on the home screen, with a button to add an expense.
-- **Your data stays on your phone**: no account, no network, no analytics. You can export it to a file
-  and load it back.
+- **Your data stays on your phone**: no account, no analytics. You can export it to a file and load it
+  back.
+- **Updates** install from the settings. Xilek only goes online when you look for one: it asks GitHub for
+  the latest version, and sends nothing about you or your budget.
 
 ## What is in here
 

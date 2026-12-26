@@ -60,7 +60,9 @@ start of a session, keep it up to date, never commit it.
 - No confirmation before deleting: the app offers to undo.
 
 ### The data
-- Everything stays on the phone. No account, no network, no analytics.
+- Everything stays on the phone. No account, no analytics.
+- The app goes online for one thing: updating itself from the GitHub releases, and only when the user
+  touches "Look for an update". A release needs a higher `versionName`, a tag `v` + that name, and one APK.
 - Amounts are **whole cents** (`Long`), never decimal numbers.
 - The user can export their data to a file and load it back.
 
@@ -90,7 +92,7 @@ start of a session, keep it up to date, never commit it.
 3. **A category**: its total, its envelope, its lines.
 4. **Savings**: the running total, set aside, withdraw.
 5. **I got paid**: reached from the dial and the settings.
-6. **Settings**: theme, language, backup.
+6. **Settings**: theme, language, backup, updates.
 7. **Widget**: what is left, and a "+" that opens the add sheet.
 
 Ruled out: "X € per day".
