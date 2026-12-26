@@ -150,6 +150,21 @@
     <string name="diode_clear">Clear all</string>
     <string name="diode_decimal">Decimal point</string>
 
+    <!-- Past months -->
+    <string name="history">Past months</string>
+    <string name="history_empty">Your first finished month will show here.</string>
+    <string name="all_categories">All</string>
+    <string name="spent_in_month">spent in %1$s, out of %2$s</string>
+    <string name="over_in_month">%1$s too much in %2$s, out of %3$s</string>
+    <string name="in_month">in %1$s</string>
+    <string name="more_than_usual">%1$s more than usual</string>
+    <string name="less_than_usual">%1$s less than usual</string>
+    <string name="as_usual">As usual</string>
+    <string name="period">%1$s, from %2$s to %3$s</string>
+    <string name="kept">Set aside</string>
+    <string name="no_line">Without a line</string>
+    <string name="see_movements">See the movements</string>
+
     <!-- Updates -->
     <string name="updates">Updates</string>
     <string name="look_for_update">Look for an update</string>

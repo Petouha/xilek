@@ -29,7 +29,8 @@ start of a session, keep it up to date, never commit it.
 - The next payday is an estimate, offered on the 27th of the month that bears this name. If it
   changes, nothing breaks: the month lasts until the next "I got paid".
 - Checked habits are counted right away, on the payday.
-- Each month starts from zero. **Only savings add up.** A closed month is kept.
+- Each month starts from zero. **Only savings add up.** A closed month is kept, and can be read but not
+  edited: savings depend on it.
 - On payday, **everything left goes to savings**, envelopes and free money alike. The screen shows the
   details before confirming. A month in the red pays nothing in and takes nothing out.
 - Envelopes are offered again on payday, checked. Unchecked, an envelope skips a month.
@@ -93,7 +94,9 @@ start of a session, keep it up to date, never commit it.
 4. **Savings**: the running total, set aside, withdraw.
 5. **I got paid**: reached from the dial and the settings.
 6. **Settings**: theme, language, backup, updates.
-7. **Widget**: what is left, and a "+" that opens the add sheet.
+7. **Past months**: from the bottom bar. A column of dots per month, scrolling back in time, for the whole
+   month or a single category. Below, what the selected month holds, against the usual amount.
+8. **Widget**: what is left, and a "+" that opens the add sheet.
 
 Ruled out: "X € per day".
 

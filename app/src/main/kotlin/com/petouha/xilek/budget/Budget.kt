@@ -66,6 +66,12 @@ data class Totals(val total: Long, val spent: Long, val reserved: Long, val late
 
 private fun Month.sum(kind: MovementKind) = movements.filter { it.kind == kind }.sumOf { it.cents }
 
+/** What came in: the pay, money received, and what was taken back from savings. */
+val Month.received: Long get() = pay + sum(MovementKind.Income) + sum(MovementKind.Withdrawal)
+
+/** What went out, savings included. */
+val Month.spent: Long get() = sum(MovementKind.Expense)
+
 fun Month.spentIn(categoryId: String): Long =
     movements.filter { it.kind == MovementKind.Expense && it.categoryId == categoryId }.sumOf { it.cents }
 
@@ -85,8 +91,8 @@ fun Month.leftInEnvelopes(categories: List<Category>): List<Envelope> = categori
 }.filter { it.cents > 0 }
 
 fun Month.totals(categories: List<Category>) = Totals(
-    total = pay + sum(MovementKind.Income) + sum(MovementKind.Withdrawal),
-    spent = sum(MovementKind.Expense),
+    total = received,
+    spent = spent,
     // An overspent envelope reserves nothing more: the excess is already in the expenses.
     reserved = leftInEnvelopes(categories).sumOf { it.cents },
     latest = movements.find { it.id == latestId && it.kind == MovementKind.Expense }?.cents ?: 0,

@@ -19,11 +19,18 @@ import com.petouha.xilek.R
 fun Frame(shell: Shell, page: Route, content: @Composable ColumnScope.(Route) -> Unit) {
     DiodePages(
         page,
-        depth = { if (it.place == Place.Month) 0 else 1 },
+        depth = {
+            when (it.place) {
+                Place.Month -> 0
+                Place.PastMovements -> 2
+                else -> 1
+            }
+        },
         bottomBar = {
             FloatingBar(
                 listOf(
                     BarItem(DiodeGlyph.Home, stringResource(R.string.the_month), page.place == Place.Month) { shell.goHome() },
+                    BarItem(DiodeGlyph.Chart, stringResource(R.string.history), page.place == Place.History || page.place == Place.PastMovements) { shell.goToHistory() },
                     BarItem(DiodeGlyph.Settings, stringResource(R.string.settings), page.place == Place.Settings) { shell.goToSettings() },
                 ),
                 DiodeGlyph.Plus,

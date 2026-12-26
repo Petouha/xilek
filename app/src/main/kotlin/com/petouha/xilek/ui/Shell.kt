@@ -15,6 +15,7 @@ import com.petouha.xilek.R
 import com.petouha.xilek.budget.Budget
 import com.petouha.xilek.budget.Language
 import com.petouha.xilek.budget.LocalDateSerializer
+import com.petouha.xilek.budget.Month
 import com.petouha.xilek.budget.Movement
 import com.petouha.xilek.budget.MovementKind
 import com.petouha.xilek.budget.category
@@ -27,7 +28,7 @@ import kotlinx.serialization.UseSerializers
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.serializer
 
-enum class Place { Month, Movements, Category, Settings, Paid }
+enum class Place { Month, Movements, Category, Settings, Paid, History, PastMovements }
 
 @Serializable
 data class Route(val place: Place, val categoryId: String? = null)
@@ -134,6 +135,29 @@ class Shell(
     fun go(route: Route) = move(routes + route)
     fun back() = move(routes.dropLast(1))
     fun goHome() = move(listOf(Route(Place.Month)))
+    /** The closed month on show, or null for the latest. Out of [Route]: changing it must not slide the page. */
+    private var pastAt by mutableStateOf<Int?>(null)
+
+    /** The category on show in the history, or null for all of them. */
+    var pastCategory by mutableStateOf<String?>(null)
+        private set
+
+    fun pastMonth(months: List<Month>): Int = pastAt?.takeIf { it in months.indices } ?: months.lastIndex
+
+    fun showPastMonth(at: Int) {
+        pastAt = at
+    }
+
+    fun showPastCategory(id: String?) {
+        pastCategory = id
+    }
+
+    fun goToHistory() {
+        pastAt = null
+        pastCategory = null
+        move(listOf(Route(Place.Month), Route(Place.History)))
+    }
+
     fun goToSettings() = move(listOf(Route(Place.Month), Route(Place.Settings)))
 
     fun show(next: Sheet) {

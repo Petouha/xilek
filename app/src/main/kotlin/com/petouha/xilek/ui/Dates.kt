@@ -14,9 +14,14 @@ private fun formats(english: String, french: String) = mapOf(
 
 private val dayAndMonth = formats("MMMM d", "d MMMM")
 
+private val withYear = formats("MMMM d, yyyy", "d MMMM yyyy")
+
 private val fullDay = formats("EEEE, MMMM d", "EEEE d MMMM")
 
 fun LocalDate.spoken(): String = format(dayAndMonth.getValue(AppLanguage.current))
+
+/** The year is only worth saying when it is not this one: [unless]. */
+fun LocalDate.spokenWithYear(unless: Int): String = if (year == unless) spoken() else format(withYear.getValue(AppLanguage.current))
 
 /** "Janvier" is a title; in the middle of a French sentence, a month takes no capital. In English, it does. */
 fun String.inSentence(): String = if (AppLanguage.current == Language.French) lowercase(Language.French.locale) else this

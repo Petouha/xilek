@@ -22,7 +22,7 @@ fun glyphOf(categoryId: String) = when (categoryId) {
 }
 
 @Composable
-fun MovementRow(shell: Shell, m: Movement, withCategory: Boolean = true) {
+fun MovementRow(shell: Shell, m: Movement, withCategory: Boolean = true, editable: Boolean = true) {
     val category = m.categoryId?.let { shell.budget.category(it).name }
     val title = when (m.kind) {
         MovementKind.Income -> stringResource(R.string.income)
@@ -33,13 +33,13 @@ fun MovementRow(shell: Shell, m: Movement, withCategory: Boolean = true) {
     val note = listOfNotNull(category.takeIf { withCategory && m.line != null }, m.note.ifEmpty { null }).joinToString(", ")
     // A "+" is money the month gains.
     val gained = m.kind == MovementKind.Income || m.kind == MovementKind.Withdrawal
-    ValueRow(title, (if (gained) "+ " else "") + Money.format(m.cents), note) { shell.edit(m) }
+    ValueRow(title, (if (gained) "+ " else "") + Money.format(m.cents), note, onClick = if (editable) ({ shell.edit(m) }) else null)
 }
 
 @Composable
-fun MovementsByDay(shell: Shell, movements: List<Movement>, withCategory: Boolean) {
+fun MovementsByDay(shell: Shell, movements: List<Movement>, withCategory: Boolean, editable: Boolean = true) {
     movements.latestFirst().groupBy { it.date }.forEach { (day, moves) ->
         GroupLabel(if (day == shell.today) stringResource(R.string.today) else day.spokenWithWeekday())
-        DiodeCard { moves.forEach { key(it.id) { MovementRow(shell, it, withCategory) } } }
+        DiodeCard { moves.forEach { key(it.id) { MovementRow(shell, it, withCategory, editable) } } }
     }
 }

@@ -149,6 +149,21 @@
     <string name="diode_clear">Tout effacer</string>
     <string name="diode_decimal">Virgule</string>
 
+    <!-- Past months -->
+    <string name="history">Mois passés</string>
+    <string name="history_empty">Ton premier mois terminé s\'affichera ici.</string>
+    <string name="all_categories">Tout</string>
+    <string name="spent_in_month">dépensés en %1$s, sur %2$s</string>
+    <string name="over_in_month">%1$s de trop en %2$s, sur %3$s</string>
+    <string name="in_month">en %1$s</string>
+    <string name="more_than_usual">%1$s de plus que d\'habitude</string>
+    <string name="less_than_usual">%1$s de moins que d\'habitude</string>
+    <string name="as_usual">Comme d\'habitude</string>
+    <string name="period">%1$s, du %2$s au %3$s</string>
+    <string name="kept">Mis de côté</string>
+    <string name="no_line">Sans ligne</string>
+    <string name="see_movements">Voir les mouvements</string>
+
     <!-- Updates -->
     <string name="updates">Mises à jour</string>
     <string name="look_for_update">Chercher une mise à jour</string>
