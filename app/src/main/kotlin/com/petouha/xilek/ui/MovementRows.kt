@@ -27,10 +27,13 @@ fun MovementRow(shell: Shell, m: Movement, withCategory: Boolean = true) {
     val title = when (m.kind) {
         MovementKind.Income -> stringResource(R.string.income)
         MovementKind.Withdrawal -> stringResource(R.string.withdrawn)
+        MovementKind.Deposit -> stringResource(R.string.deposited)
         MovementKind.Expense -> m.line ?: category.orEmpty()
     }
     val note = listOfNotNull(category.takeIf { withCategory && m.line != null }, m.note.ifEmpty { null }).joinToString(", ")
-    ValueRow(title, (if (m.kind == MovementKind.Expense) "" else "+ ") + Money.format(m.cents), note) { shell.edit(m) }
+    // A "+" is money the month gains.
+    val gained = m.kind == MovementKind.Income || m.kind == MovementKind.Withdrawal
+    ValueRow(title, (if (gained) "+ " else "") + Money.format(m.cents), note) { shell.edit(m) }
 }
 
 @Composable

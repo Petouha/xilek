@@ -12,8 +12,9 @@ import kotlinx.serialization.UseSerializers
 /** The category whose expenses are money set aside. */
 const val SAVINGS_ID = "economies"
 
+/** A deposit is money the user already had elsewhere: it goes straight to savings, and the month does not see it. */
 @Serializable
-enum class MovementKind { Expense, Income, Withdrawal }
+enum class MovementKind { Expense, Income, Withdrawal, Deposit }
 
 @Serializable
 data class Movement(
@@ -21,7 +22,7 @@ data class Movement(
     val kind: MovementKind,
     val cents: Long,
     val date: LocalDate,
-    /** Null for money received and withdrawals, which belong to no category. */
+    /** Only an expense belongs to a category. For the others, null. */
     val categoryId: String? = null,
     val line: String? = null,
     val note: String = "",
@@ -100,7 +101,7 @@ val Month.length: Int get() = ChronoUnit.DAYS.between(paidOn, nextPay).coerceAtL
 /** Today's place in the month, from 1. Stops at the last day when the pay is late. */
 fun Month.dayNumber(today: LocalDate): Int = (ChronoUnit.DAYS.between(paidOn, today) + 1).coerceIn(1L, length.toLong()).toInt()
 
-private fun Month.savedInMonth() = spentIn(SAVINGS_ID) - sum(MovementKind.Withdrawal)
+private fun Month.savedInMonth() = spentIn(SAVINGS_ID) + sum(MovementKind.Deposit) - sum(MovementKind.Withdrawal)
 
 @Serializable
 data class Budget(

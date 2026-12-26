@@ -186,6 +186,15 @@ savings() {
   tap "Continue"
   tap "Withdraw €50"
   see "€150"
+
+  # Money from elsewhere goes to savings without touching the month, checked at the end of this flow
+  tap "Set aside"
+  tap "On top"
+  type_amount 1000
+  shot savings-on-top
+  tap "Continue"
+  tap "Add €1,000 to savings"
+  see "€1,150"
   shot savings
 
   # Correct the pay, change the theme

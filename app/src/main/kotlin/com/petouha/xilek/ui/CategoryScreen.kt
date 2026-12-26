@@ -61,7 +61,7 @@ fun CategoryPage(shell: Shell, month: Month, categoryId: String) {
     }
     // A line's expenses show inside the line. Here, the ones that have none.
     val others = month.movements.filter {
-        (savings && it.kind == MovementKind.Withdrawal) ||
+        (savings && (it.kind == MovementKind.Withdrawal || it.kind == MovementKind.Deposit)) ||
             (it.kind == MovementKind.Expense && it.categoryId == categoryId && it.line !in category.lines)
     }
     MovementsByDay(shell, others, withCategory = false)

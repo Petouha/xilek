@@ -90,7 +90,7 @@ private fun title(shell: Shell, sheet: Sheet?): String = when (sheet) {
             when {
                 sheet.id != null -> R.string.change_amount
                 sheet.kind == MovementKind.Withdrawal -> R.string.withdraw_title
-                sheet.categoryId == SAVINGS_ID -> R.string.put_aside
+                sheet.kind == MovementKind.Deposit || sheet.categoryId == SAVINGS_ID -> R.string.put_aside
                 else -> R.string.add
             },
         )
@@ -99,6 +99,7 @@ private fun title(shell: Shell, sheet: Sheet?): String = when (sheet) {
             MovementKind.Expense -> sheet.line.takeIf { sheet.lineFixed } ?: sheet.categoryId?.let { shell.budget.category(it).name }.orEmpty()
             MovementKind.Income -> stringResource(R.string.income)
             MovementKind.Withdrawal -> stringResource(R.string.withdraw_title)
+            MovementKind.Deposit -> stringResource(R.string.savings)
         }
     }
     is LineSheet -> when {
@@ -132,6 +133,16 @@ private fun MoveAmount(shell: Shell, sheet: MoveSheet) {
             { shell.show(sheet.copy(kind = if (it == 1) MovementKind.Income else MovementKind.Expense, categoryId = null, line = null)) },
         )
     }
+    val depositing = sheet.kind == MovementKind.Deposit
+    // From a line, the money comes from the month: a line only counts what the month gives it.
+    val savingSource = sheet.id == null && !sheet.lineFixed && (depositing || (sheet.fixed && sheet.categoryId == SAVINGS_ID))
+    if (savingSource) {
+        SegmentedControl(
+            listOf(stringResource(R.string.from_budget), stringResource(R.string.on_top)),
+            if (depositing) 1 else 0,
+            { shell.show(if (it == 1) sheet.copy(kind = MovementKind.Deposit, categoryId = null) else sheet.copy(kind = MovementKind.Expense, categoryId = SAVINGS_ID)) },
+        )
+    }
     val withdrawing = sheet.kind == MovementKind.Withdrawal
     val original = shell.budget.month?.movements?.find { it.id == sheet.id }
     val most = shell.budget.withdrawable(original)
@@ -142,7 +153,12 @@ private fun MoveAmount(shell: Shell, sheet: MoveSheet) {
         stringResource(R.string.next),
         { shell.show(sheet.copy(step = if (sheet.kind == MovementKind.Expense && sheet.categoryId == null) MoveStep.Category else MoveStep.Details)) },
         enabled = sheet.cents > 0 && !tooMuch,
-        hint = if (withdrawing) stringResource(R.string.you_have_aside, Money.format(most)) else "",
+        hint = when {
+            withdrawing -> stringResource(R.string.you_have_aside, Money.format(most))
+            depositing -> stringResource(R.string.on_top_hint)
+            savingSource -> stringResource(R.string.from_budget_hint)
+            else -> ""
+        },
         hintIsError = tooMuch,
     )
 }
@@ -219,6 +235,7 @@ private fun MoveDetails(shell: Shell, sheet: MoveSheet) {
         sheet.id != null -> stringResource(R.string.save_changes)
         sheet.kind == MovementKind.Income -> stringResource(R.string.add_income)
         sheet.kind == MovementKind.Withdrawal -> stringResource(R.string.withdraw_amount, amount)
+        sheet.kind == MovementKind.Deposit -> stringResource(R.string.deposit_amount, amount)
         sheet.categoryId == SAVINGS_ID -> stringResource(R.string.put_amount_aside, amount)
         else -> stringResource(R.string.add_expense)
     }
@@ -239,6 +256,7 @@ private fun commit(shell: Shell, sheet: MoveSheet) {
     val message = when {
         sheet.id != null -> shell.text(R.string.change_saved)
         sheet.kind == MovementKind.Withdrawal -> shell.text(R.string.amount_withdrawn, amount)
+        sheet.kind == MovementKind.Deposit -> shell.text(R.string.amount_deposited, amount)
         sheet.categoryId == SAVINGS_ID -> shell.text(R.string.amount_put_aside, amount)
         else -> shell.text(R.string.amount_added, amount)
     }

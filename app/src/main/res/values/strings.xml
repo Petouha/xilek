@@ -104,6 +104,13 @@
     <string name="put_aside">Set aside</string>
     <string name="put_amount_aside">Set %1$s aside</string>
     <string name="amount_put_aside">%1$s set aside</string>
+    <string name="from_budget">From the budget</string>
+    <string name="from_budget_hint">Taken from what you have left to spend.</string>
+    <string name="on_top">On top</string>
+    <string name="on_top_hint">Already yours: your budget stays the same.</string>
+    <string name="deposit_amount">Add %1$s to savings</string>
+    <string name="amount_deposited">%1$s added to savings</string>
+    <string name="deposited">Added to savings</string>
     <string name="withdraw">Withdraw</string>
     <string name="withdraw_title">Withdraw from savings</string>
     <string name="withdraw_amount">Withdraw %1$s</string>

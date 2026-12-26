@@ -16,7 +16,7 @@ start of a session, keep it up to date, never commit it.
 | **Month** | Mois | the time between two paydays. It starts when the user says "I got paid", never on a fixed date |
 | **Category** | Classe | a broad group: Bills, Daily, Leisure, Unexpected, Savings. Six at most |
 | **Line** (or tag) | Ligne | an item in a category: Rent, Groceries, Restaurants… |
-| **Movement** | Mouvement | an expense, money received, or a withdrawal from savings |
+| **Movement** | Mouvement | an expense, money received, a withdrawal from savings, or a deposit into them |
 | **Envelope** | Enveloppe | an optional amount reserved for a category or a line. Purchases lower it |
 | **Habit** | Habitude | a line that comes back every month, offered on payday |
 
@@ -40,6 +40,7 @@ start of a session, keep it up to date, never commit it.
   what is left in the envelopes of its lines. A line draws from its category: the same money is not
   reserved twice.
 - `left = total − expenses − reserved`. Setting money aside counts as an expense of the month.
+- Money the user already had can go straight to savings ("On top"): savings rise, the month does not change.
 - Nobody withdraws more than they have set aside: the app refuses and says how much there is.
 - What is left can be negative: the app then shows "over your €2,000" and the whole grid turns red.
 

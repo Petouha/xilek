@@ -103,6 +103,13 @@
     <string name="put_aside">Mettre de côté</string>
     <string name="put_amount_aside">Mettre %1$s de côté</string>
     <string name="amount_put_aside">%1$s mis de côté</string>
+    <string name="from_budget">Du budget</string>
+    <string name="from_budget_hint">Retiré de ce qu\'il te reste à dépenser.</string>
+    <string name="on_top">En plus</string>
+    <string name="on_top_hint">Déjà à toi : ton budget ne change pas.</string>
+    <string name="deposit_amount">Ajouter %1$s aux économies</string>
+    <string name="amount_deposited">%1$s ajoutés aux économies</string>
+    <string name="deposited">Ajouté aux économies</string>
     <string name="withdraw">Retirer</string>
     <string name="withdraw_title">Retirer des économies</string>
     <string name="withdraw_amount">Retirer %1$s</string>

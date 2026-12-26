@@ -1,6 +1,7 @@
 package com.petouha.xilek.budget
 
 import com.petouha.xilek.budget.Language.French
+import com.petouha.xilek.budget.MovementKind.Deposit
 import com.petouha.xilek.budget.MovementKind.Expense
 import com.petouha.xilek.budget.MovementKind.Withdrawal
 import java.time.LocalDate
@@ -151,6 +152,22 @@ class EditsTest {
         val taken = saved.putMovement(Movement(saved.nextMovementId(), Withdrawal, 4_000, today))
         assertEquals(6_000, taken.savings)
         assertEquals(saved.left() + 4_000, taken.left())
+    }
+
+    @Test fun `a deposit raises savings and leaves the month alone`() {
+        val given = start.putMovement(Movement(start.nextMovementId(), Deposit, 200_000, today))
+        assertEquals(start.savings + 200_000, given.savings)
+        assertEquals(start.month!!.totals(start.categories), given.month!!.totals(given.categories))
+        assertEquals(given.savings, given.withdrawable())
+        assertEquals(start.savings, given.deleteMovement(given.month!!.movements.last().id).savings)
+    }
+
+    @Test fun `a deposit stays in savings once its month is closed`() {
+        val given = start.putMovement(Movement(start.nextMovementId(), Deposit, 200_000, today))
+        val payday = LocalDate.of(2027, 1, 28)
+        val next = { b: Budget -> b.startMonth(b.proposeMonth(payday, French), French) }
+        assertEquals(next(start).savingsBeforeMonth + 200_000, next(given).savingsBeforeMonth)
+        assertEquals(next(start).left(), next(given).left())
     }
 
     @Test fun `the day of the month goes from one to the eve of payday`() {
