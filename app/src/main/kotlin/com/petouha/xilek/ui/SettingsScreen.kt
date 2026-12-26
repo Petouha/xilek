@@ -22,7 +22,6 @@ fun SettingsPage(shell: Shell, month: Month) {
     val export = rememberExport(shell) { backupNote = it }
     val restore = rememberRestore(shell) { backupNote = it }
     val payTitle = stringResource(R.string.pay)
-    val savingsTitle = stringResource(R.string.initial_savings)
     val saved = stringResource(R.string.change_saved)
 
     BackHeader(stringResource(R.string.settings), shell::back)
@@ -48,9 +47,6 @@ fun SettingsPage(shell: Shell, month: Month) {
             pickDate(context, month.nextPay, from = month.paidOn.plusDays(1)) { date ->
                 shell.change(saved) { b -> b.editMonth { it.copy(nextPay = date) } }
             }
-        }
-        ValueRow(savingsTitle, Money.format(shell.budget.initialSavings), stringResource(R.string.before_first_month)) {
-            shell.editor.open(AmountEdit(savingsTitle, shell.budget.initialSavings) { cents -> shell.change(saved) { it.copy(initialSavings = cents) } })
         }
     }
 

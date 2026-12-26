@@ -107,7 +107,10 @@ val Month.length: Int get() = ChronoUnit.DAYS.between(paidOn, nextPay).coerceAtL
 /** Today's place in the month, from 1. Stops at the last day when the pay is late. */
 fun Month.dayNumber(today: LocalDate): Int = (ChronoUnit.DAYS.between(paidOn, today) + 1).coerceIn(1L, length.toLong()).toInt()
 
-private fun Month.savedInMonth() = spentIn(SAVINGS_ID) + sum(MovementKind.Deposit) - sum(MovementKind.Withdrawal)
+/** What went to savings, from the month or from elsewhere. */
+val Month.addedToSavings: Long get() = spentIn(SAVINGS_ID) + sum(MovementKind.Deposit)
+
+private fun Month.savedInMonth() = addedToSavings - sum(MovementKind.Withdrawal)
 
 @Serializable
 data class Budget(

@@ -91,7 +91,7 @@ start of a session, keep it up to date, never commit it.
    categories, the latest movements.
 2. **Add**: a sheet in three steps.
 3. **A category**: its total, its envelope, its lines.
-4. **Savings**: the running total, set aside, withdraw.
+4. **Savings**: the running total, set aside, withdraw, and what was there before the first month.
 5. **I got paid**: reached from the dial and the settings.
 6. **Settings**: theme, language, backup, updates.
 7. **Past months**: from the bottom bar. A column of dots per month, scrolling back in time, for the whole

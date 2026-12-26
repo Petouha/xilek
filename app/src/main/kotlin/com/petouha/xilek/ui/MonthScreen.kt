@@ -22,6 +22,7 @@ import com.petouha.xilek.budget.Category
 import com.petouha.xilek.budget.Month
 import com.petouha.xilek.budget.SAVINGS_ID
 import com.petouha.xilek.budget.Totals
+import com.petouha.xilek.budget.addedToSavings
 import com.petouha.xilek.budget.dayNumber
 import com.petouha.xilek.budget.daysLeft
 import com.petouha.xilek.budget.latestFirst
@@ -65,7 +66,7 @@ fun MonthPage(shell: Shell, month: Month) {
         FigureTile(
             stringResource(R.string.savings),
             Money.format(budget.savings),
-            stringResource(R.string.saved_this_month, Money.format(month.spentIn(SAVINGS_ID))),
+            if (month.addedToSavings > 0) stringResource(R.string.saved_this_month, Money.format(month.addedToSavings)) else "",
         ) { shell.go(Route(Place.Category, SAVINGS_ID)) }
     }
     DiodeCard {

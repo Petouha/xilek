@@ -159,6 +159,7 @@ class EditsTest {
         assertEquals(start.savings + 200_000, given.savings)
         assertEquals(start.month!!.totals(start.categories), given.month!!.totals(given.categories))
         assertEquals(given.savings, given.withdrawable())
+        assertEquals(start.month!!.addedToSavings + 200_000, given.month!!.addedToSavings)
         assertEquals(start.savings, given.deleteMovement(given.month!!.movements.last().id).savings)
     }
 
