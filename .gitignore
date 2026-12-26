@@ -5,6 +5,7 @@ local.properties
 *.iml
 .kotlin/
 mockup/lib/
+preview-data/
 # Signing keys never belong here.
 *.keystore
 *.jks

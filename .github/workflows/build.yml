@@ -4,7 +4,7 @@ on:
   push:
     # A release tag points to a commit that is already built: only branches start a build.
     branches: ["**"]
-    paths-ignore: ["**.md", "mockup/**"]
+    paths-ignore: ["**.md", "mockup/**", "app/src/simulator/**", "scripts/preview.sh"]
   workflow_dispatch:
 
 concurrency:

@@ -111,7 +111,10 @@ final say. In short:
 ## Technical
 
 - Kotlin and Jetpack Compose, Android 12 (API 31) at least, like Diode.
-- **Nothing is compiled on the owner's computer**: GitHub Actions runs the tests and builds the APK.
+- **No APK and no emulator on the owner's computer**: GitHub Actions runs the tests and builds the APK.
+- `scripts/preview.sh` shows the real app in a window on the computer, in seconds, with Robolectric. Look
+  there before asking for a GitHub build. `app/src/simulator/` corrects what Robolectric does not do for
+  an app in use: changing language, the dark theme, keeping the data. It has no widget and no file picker.
 - The APK is signed with a stable key, so that an update keeps the data. It lives in the GitHub secret
   `KEYSTORE`, **never in the repository**, which is public.
 - The computations of what is left and of the change of month are plain Kotlin, without Android, and
