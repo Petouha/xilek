@@ -6,6 +6,8 @@ runs:
     - uses: actions/checkout@v7
       with:
         repository: Petouha/diode
+        # Until this branch is merged into the main one of Diode.
+        ref: drag-sheet
         persist-credentials: false
         path: diode
     - uses: actions/setup-java@v6
