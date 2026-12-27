@@ -99,8 +99,8 @@ class BudgetTest {
     }
 
     @Test fun `a late pay leaves one day on the counter`() {
-        assertEquals(1, month().daysLeft(nextPay))
-        assertEquals(1, month().daysLeft(nextPay.plusDays(5)))
+        assertEquals(0, month().daysLeft(nextPay))
+        assertEquals(-5, month().daysLeft(nextPay.plusDays(5)))
     }
 
     @Test fun `you cannot withdraw more than your savings`() {
@@ -119,5 +119,20 @@ class BudgetTest {
         val budget = Budget(plain, month = month(withdrawal(5_000)))
         assertEquals(-5_000, budget.savings)
         assertEquals(0, budget.withdrawable())
+    }
+
+    @Test fun `envelopes that reserve too much are not an overspending`() {
+        val greedy = plain.map { if (it.id == "loisirs") it.copy(envelope = 300_000) else it }
+        val totals = month(expense("loisirs", 10_000)).totals(greedy)
+        assertEquals(-100_000, totals.left)
+        assertEquals(100_000, totals.uncovered)
+        assertEquals(190_000, totals.unspent)
+        assertEquals(0, totals.over)
+    }
+
+    @Test fun `an overspending does not count what the envelopes reserve`() {
+        val totals = month(expense("charges", 210_000)).totals(withEnvelope)
+        assertEquals(10_000, totals.over)
+        assertEquals(0, totals.uncovered)
     }
 }

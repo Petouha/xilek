@@ -6,12 +6,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.petouha.diode.*
 import com.petouha.diode.money.*
 import com.petouha.xilek.R
 import com.petouha.xilek.budget.Month
+import com.petouha.xilek.budget.clearMonth
 import com.petouha.xilek.budget.editMonth
+import com.petouha.xilek.budget.notedThisMonth
+import com.petouha.xilek.budget.reopened
 import com.petouha.xilek.widget.BudgetWidget
 
 @Composable
@@ -27,6 +31,14 @@ fun SettingsPage(shell: Shell, month: Month) {
     BackHeader(stringResource(R.string.settings), shell::back)
     DiodeCard {
         ValueRow(stringResource(R.string.paid), "", stringResource(R.string.paid_note, month.name.inSentence())) { shell.go(Route(Place.Paid)) }
+        val reopened = shell.budget.reopened()
+        if (reopened != null) {
+            val name = reopened.month?.name.orEmpty()
+            ValueRow(stringResource(R.string.reopen, name.inSentence()), "", stringResource(R.string.reopen_note, month.name.inSentence())) {
+                shell.goHome()
+                shell.change(shell.text(R.string.reopened, name)) { it.reopened() ?: it }
+            }
+        }
     }
 
     GroupLabel(stringResource(R.string.correct_month))
@@ -48,6 +60,14 @@ fun SettingsPage(shell: Shell, month: Month) {
                 shell.change(saved) { b -> b.editMonth { it.copy(nextPay = date) } }
             }
         }
+        val noted = shell.budget.notedThisMonth().size
+        if (noted > 0) {
+            ValueRow(stringResource(R.string.clear_month), "", pluralStringResource(R.plurals.clear_month_note, noted, noted)) {
+                // Where the result shows, next to the way back.
+                shell.goHome()
+                shell.change(shell.text(R.string.month_cleared, month.name)) { it.clearMonth() }
+            }
+        }
     }
 
     GroupLabel(stringResource(R.string.theme))
@@ -67,6 +87,9 @@ fun SettingsPage(shell: Shell, month: Month) {
         GroupLabel(stringResource(R.string.home_screen))
         DiodeCard { ValueRow(stringResource(R.string.add_widget), "", stringResource(R.string.widget_note)) { BudgetWidget.offer(context) } }
     }
+
+    GroupLabel(stringResource(R.string.reminder))
+    ReminderRow()
 
     GroupLabel(stringResource(R.string.backup))
     DiodeCard {

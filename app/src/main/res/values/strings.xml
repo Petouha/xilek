@@ -32,17 +32,25 @@
     <string name="left_goes_to_savings">What is left goes to your savings</string>
     <string name="left_free">Free money</string>
     <string name="left_overspent">Overspent</string>
+    <string name="left_uncovered">Envelopes not covered</string>
     <string name="to_savings">To savings</string>
     <string name="envelopes_to_keep">Envelopes to keep</string>
+    <string name="already_noted">Already noted</string>
     <string name="to_fill">To fill in</string>
     <string name="will_be_left">You will have %1$s left.</string>
     <string name="will_be_missing">You will be %1$s short.</string>
+    <string name="will_be_uncovered">Your envelopes go over by %1$s.</string>
+    <plurals name="moved_to_new_month">
+        <item quantity="one">%1$d movement noted since %2$s moves to %3$s.</item>
+        <item quantity="other">%1$d movements noted since %2$s move to %3$s.</item>
+    </plurals>
     <string name="start_month">Start %1$s</string>
     <string name="month_starts">%1$s starts</string>
 
     <!-- The month -->
     <string name="left_of_total">left to spend out of %1$s</string>
     <string name="over_total">over your %1$s</string>
+    <string name="uncovered_total">left, but your envelopes reserve %1$s</string>
     <string name="grid_description">%1$s spent, %2$s reserved</string>
     <string name="free">Free</string>
     <string name="reserved">Reserved</string>
@@ -50,11 +58,17 @@
     <string name="spent">Spent</string>
     <string name="savings">Savings</string>
     <string name="savings_before">%1$s at the start of the month</string>
-    <string name="saved_this_month">+ %1$s this month</string>
+    <string name="saved_this_month">%1$s this month</string>
     <string name="latest_movements">Latest movements</string>
     <string name="movements">Movements</string>
     <string name="see_all">See all</string>
     <string name="nothing_yet">Nothing yet. Tap + to start.</string>
+    <string name="late_word">late</string>
+    <string name="due_today">Payday expected today. I got paid</string>
+    <plurals name="late_description">
+        <item quantity="one">Payday expected on %2$s, %1$d day ago. I got paid</item>
+        <item quantity="other">Payday expected on %2$s, %1$d days ago. I got paid</item>
+    </plurals>
     <plurals name="day_word">
         <item quantity="one">day</item>
         <item quantity="other">days</item>
@@ -70,14 +84,23 @@
     <string name="income">Money received</string>
     <string name="for_what">%1$s, for what?</string>
     <string name="change_amount">Change the amount</string>
+    <string name="category">Category</string>
     <string name="new_line">New line</string>
     <string name="name_in">Name, in %1$s</string>
     <string name="optional_note">Note, optional</string>
     <string name="add_expense">Add expense</string>
     <string name="add_an_expense">Add an expense</string>
     <string name="add_income">Add money received</string>
-    <string name="amount_added">%1$s added</string>
-    <string name="amount_deleted">%1$s deleted</string>
+    <plurals name="amount_added">
+        <item quantity="one">%1$s added</item>
+        <item quantity="other">%1$s added</item>
+    </plurals>
+    <string name="and_left">%1$s, %2$s left</string>
+    <string name="and_over">%1$s, %2$s too much</string>
+    <plurals name="amount_deleted">
+        <item quantity="one">%1$s deleted</item>
+        <item quantity="other">%1$s deleted</item>
+    </plurals>
 
     <!-- A category and its lines -->
     <string name="spent_this_month">spent this month</string>
@@ -93,6 +116,7 @@
     <string name="lines">Lines</string>
     <string name="every_month">Every month</string>
     <string name="comes_back">Comes back every month</string>
+    <string name="habit_skipped">%1$s every month, not counted this month</string>
     <string name="add_line">Add line</string>
     <string name="save_line">Save line</string>
     <string name="delete_line">Delete line</string>
@@ -109,18 +133,34 @@
     <string name="on_top">On top</string>
     <string name="on_top_hint">Already yours: your budget stays the same.</string>
     <string name="deposit_amount">Add %1$s to savings</string>
-    <string name="amount_deposited">%1$s added to savings</string>
+    <plurals name="amount_deposited">
+        <item quantity="one">%1$s added to savings</item>
+        <item quantity="other">%1$s added to savings</item>
+    </plurals>
     <string name="deposited">Added to savings</string>
     <string name="withdraw">Withdraw</string>
     <string name="withdraw_title">Withdraw from savings</string>
     <string name="withdraw_amount">Withdraw %1$s</string>
     <string name="withdrawn">Withdrawn from savings</string>
-    <string name="amount_withdrawn">%1$s withdrawn from savings</string>
+    <plurals name="amount_withdrawn">
+        <item quantity="one">%1$s withdrawn from savings</item>
+        <item quantity="other">%1$s withdrawn from savings</item>
+    </plurals>
     <string name="you_have_aside">You have %1$s set aside.</string>
+    <string name="savings_refused">Not possible: you took back more than what would be left in your savings.</string>
 
     <!-- Settings -->
     <string name="paid_note">Closes %1$s and starts the next month</string>
+    <string name="reopen">Reopen %1$s</string>
+    <string name="reopen_note">Undoes the start of %1$s. Possible as long as nothing is noted in it.</string>
+    <string name="reopened">%1$s is open again</string>
     <string name="correct_month">Correct the current month</string>
+    <string name="clear_month">Clear this month</string>
+    <plurals name="clear_month_note">
+        <item quantity="one">Erases %1$d movement. What comes back every month stays.</item>
+        <item quantity="other">Erases %1$d movements. What comes back every month stays.</item>
+    </plurals>
+    <string name="month_cleared">%1$s is back to its start</string>
     <string name="before_first_month">Before your first month in the app</string>
     <string name="theme">Theme</string>
     <string name="theme_phone">Phone</string>
@@ -132,6 +172,7 @@
     <string name="widget_note">What is left to spend, and a + to add</string>
     <string name="widget_left">until %1$s</string>
     <string name="widget_over">over budget in %1$s</string>
+    <string name="widget_uncovered">%1$s reserved in envelopes</string>
     <string name="widget_start">Tap to start</string>
     <string name="backup">Backup</string>
     <string name="export">Save a backup</string>
@@ -157,6 +198,7 @@
     <string name="spent_in_month">spent in %1$s, out of %2$s</string>
     <string name="over_in_month">%1$s too much in %2$s, out of %3$s</string>
     <string name="in_month">in %1$s</string>
+    <string name="over_mark">%1$s, over budget</string>
     <string name="more_than_usual">%1$s more than usual</string>
     <string name="less_than_usual">%1$s less than usual</string>
     <string name="as_usual">As usual</string>
@@ -177,4 +219,25 @@
     <string name="downloading">Downloading…</string>
     <string name="update_failed">The update could not be installed. Try again.</string>
     <string name="megabytes">%1$s MB</string>
+
+    <!-- Search, shortcuts and the evening reminder -->
+    <string name="yesterday">Yesterday</string>
+    <string name="add_to_line">Add to %1$s</string>
+    <string name="search">Search every month</string>
+    <string name="search_example">A line, a note, an amount</string>
+    <string name="nothing_found">Nothing found.</string>
+    <string name="found_spent">%1$s, %2$s spent</string>
+    <string name="found_more">Only the %1$d latest are shown.</string>
+    <string name="reminder">Reminder</string>
+    <string name="remind_me">Remind me in the evening</string>
+    <string name="reminder_hour">Around</string>
+    <string name="reminder_note">Only if nothing is noted that day</string>
+    <string name="reminder_title">Nothing noted today?</string>
+    <string name="reminder_text">Tap to add an expense.</string>
+    <string name="notifications_off">Notifications are blocked</string>
+    <string name="notifications_off_note">Allow them in the phone settings</string>
+    <plurals name="found">
+        <item quantity="one">%1$d movement</item>
+        <item quantity="other">%1$d movements</item>
+    </plurals>
 </resources>

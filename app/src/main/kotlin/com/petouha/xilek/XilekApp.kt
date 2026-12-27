@@ -1,6 +1,7 @@
 package com.petouha.xilek
 
 import android.app.Application
+import com.petouha.xilek.reminder.Reminder
 import com.petouha.xilek.storage.BudgetStore
 import com.petouha.xilek.ui.AppLanguage
 import com.petouha.xilek.widget.BudgetWidget
@@ -11,7 +12,12 @@ class XilekApp : Application() {
     private val file by lazy { File(filesDir, "budget.json") }
 
     // One for the whole app: two copies in memory would overwrite each other.
-    val store by lazy { BudgetStore(file, AppLanguage.current) { BudgetWidget.refresh(this, it) } }
+    val store by lazy {
+        BudgetStore(file, AppLanguage.current) {
+            BudgetWidget.refresh(this, it)
+            Reminder.update(this, it)
+        }
+    }
 
     override fun onCreate() {
         super.onCreate()

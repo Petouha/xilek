@@ -45,7 +45,7 @@ modules and its library versions. Then, with the Android SDK installed:
 Without the project's signing key, the APK gets your debug key. It installs fine, but not over a
 release from this page.
 
-On each push, GitHub Actions runs the tests, builds the APK, then plays four flows in emulators. The
+On each push, GitHub Actions runs the tests, builds the APK, then plays five flows in emulators. The
 APK and the screenshots are in the artifacts of the build.
 
 To open the mockup:

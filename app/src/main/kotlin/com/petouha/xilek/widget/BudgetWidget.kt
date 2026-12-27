@@ -57,16 +57,19 @@ class BudgetWidget : AppWidgetProvider() {
 private fun views(app: Context, budget: Budget) = RemoteViews(app.packageName, R.layout.widget).apply {
     val context = app.createConfigurationContext(AppLanguage.configuration())
     val month = budget.month
-    val left = month?.totals(budget.categories)?.left ?: 0
-    val over = left < 0
-    val figure = if (month == null) context.getString(R.string.app_name) else Money.digits(if (over) -left else left)
+    val totals = month?.totals(budget.categories)
+    val over = totals != null && totals.over > 0
+    val uncovered = totals != null && totals.uncovered > 0
+    val amount = if (totals == null) 0 else if (over) totals.over else if (uncovered) totals.unspent else totals.left
+    val figure = if (month == null) context.getString(R.string.app_name) else Money.digits(amount)
     val note = when {
         month == null -> context.getString(R.string.widget_start)
         over -> context.getString(R.string.widget_over, month.name.inSentence())
+        uncovered -> context.getString(R.string.widget_uncovered, Money.format(totals.reserved))
         else -> context.getString(R.string.widget_left, month.nextPay.spoken())
     }
     setImageViewBitmap(R.id.figure, dots(figure, context.resources.displayMetrics.density * 5))
-    setContentDescription(R.id.figure, if (month == null) figure else Money.format(if (over) -left else left))
+    setContentDescription(R.id.figure, if (month == null) figure else Money.format(amount))
     setTextViewText(R.id.note, note)
     // The home screen would read this one in the phone's language.
     setContentDescription(R.id.add, context.getString(R.string.add))

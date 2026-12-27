@@ -49,9 +49,10 @@ fun Frame(shell: Shell, page: Route, content: @Composable ColumnScope.(Route) ->
 @Composable
 private fun BoxScope.UndoLast(shell: Shell) {
     // The text stays while the bar fades out.
-    val message = remember { arrayOf("") }
-    shell.undo?.let { message[0] = it.message }
-    UndoBar(shell.undo != null, message[0], stringResource(R.string.undo)) { shell.undoLast() }
+    val shown = remember { arrayOfNulls<Undo>(1) }
+    shell.undo?.let { shown[0] = it }
+    val action = stringResource(R.string.undo).takeIf { shown[0]?.before != null }
+    UndoBar(shell.undo != null, shown[0]?.message.orEmpty(), action) { shell.undoLast() }
 }
 
 @Composable

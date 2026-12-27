@@ -62,7 +62,7 @@ fun HistoryPage(shell: Shell) {
                     DiodeText(sentence(month, category, amounts.gapFromUsual(at)))
                 }
                 // A lone column has nothing to stand against.
-                if (months.size > 1) DotColumns(columns(months, amounts, showOver = category == null), at, shell::showPastMonth)
+                if (months.size > 1) DotColumns(columns(months, amounts, showOver = category == null, stringResource(R.string.over_mark, "%s")), at, shell::showPastMonth)
             }
         }
     }
@@ -86,7 +86,7 @@ private fun CategoryChips(shell: Shell, picked: Category?) {
     }
 }
 
-private fun columns(months: List<Month>, amounts: List<Long>, showOver: Boolean): List<DotColumn> {
+private fun columns(months: List<Month>, amounts: List<Long>, showOver: Boolean, overMark: String): List<DotColumn> {
     val highest = amounts.max().coerceAtLeast(1)
     val names = months.map { it.name }
     // A single year goes without saying.
@@ -95,7 +95,7 @@ private fun columns(months: List<Month>, amounts: List<Long>, showOver: Boolean)
         DotColumn(
             shortName(m.name, names),
             amounts[i].toFloat() / highest,
-            "${m.name} ${m.year}, ${Money.format(amounts[i])}",
+            "${m.name} ${m.year}, ${Money.format(amounts[i])}".let { if (showOver && m.overspent > 0) overMark.format(it) else it },
             caption = years?.takeIf { i == 0 || it[i] != it[i - 1] }?.get(i)?.toString().orEmpty(),
             over = showOver && m.overspent > 0,
         )

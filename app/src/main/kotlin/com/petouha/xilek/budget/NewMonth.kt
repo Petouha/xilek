@@ -46,9 +46,14 @@ private fun nameOf(month: java.time.Month, language: Language): String =
 
 fun proposedName(paidOn: LocalDate, language: Language): String = nameOf(servedMonth(paidOn).month, language)
 
+private fun monthNamed(name: String) = java.time.Month.values().find { m -> Language.entries.any { nameOf(m, it) == name } }
+
+/** False for a name the user made up, such as "Holidays". */
+fun isMonthOfTheYear(name: String): Boolean = monthNamed(name) != null
+
 /** A name the user made up, such as "Holidays", stays as it is. */
 internal fun translatedMonthName(name: String, language: Language): String {
-    val month = java.time.Month.values().find { m -> Language.entries.any { nameOf(m, it) == name } }
+    val month = monthNamed(name)
     return if (month == null) name else nameOf(month, language)
 }
 
@@ -75,27 +80,61 @@ private fun Budget.choose(choice: EnvelopeChoice): Budget {
  * Sets aside everything left of the month. It is a real movement of the closing month: months
  * closed before this rule have none, so their savings do not move.
  */
-private fun Budget.saveWhatIsLeft(on: LocalDate, language: Language): Budget = editMonth { month ->
+private fun Budget.saveWhatIsLeft(id: Long, on: LocalDate, language: Language): Budget = editMonth { month ->
     val left = month.totals(categories).unspent
     if (left == 0L) return@editMonth month
-    val saved = Movement(nextMovementId(), MovementKind.Expense, left, on, SAVINGS_ID, note = leftoverNote.speak(language))
+    val saved = Movement(id, MovementKind.Expense, left, on, SAVINGS_ID, note = leftoverNote.speak(language))
     month.copy(movements = month.movements + saved)
 }
+
+/**
+ * What was noted since the pay came, when the user only says so afterwards: it belongs to the month
+ * that starts. A month started again on its own payday keeps everything, habits included.
+ */
+fun Month.notedSince(paidOn: LocalDate): List<Movement> =
+    if (paidOn > this.paidOn) movements.filter { it.date >= paidOn } else emptyList()
+
+/** A rent paid and noted before saying "I got paid" is not counted a second time. */
+fun Habit.isIn(moved: List<Movement>): Boolean = moved.any { it.categoryId == categoryId && it.line == line }
+
+fun Month.without(moved: List<Movement>): Month = copy(movements = movements - moved.toSet())
 
 /**
  * Closes the current month and starts the next. Also used as a preview: what is announced as
  * left before confirming is then exactly what shows after.
  */
 fun Budget.startMonth(new: NewMonth, language: Language): Budget {
-    val closed = saveWhatIsLeft(new.paidOn, language)
-    val firstId = closed.nextMovementId()
-    val counted = new.habits.filter { it.kept && it.habit.cents > 0 }.mapIndexed { i, (habit) ->
+    val moved = month?.notedSince(new.paidOn).orEmpty()
+    val closed = editMonth { it.without(moved) }.saveWhatIsLeft(nextMovementId(), new.paidOn, language)
+    // Numbers are never given twice, not even those of the movements that change month.
+    val firstId = maxOf(nextMovementId(), closed.nextMovementId())
+    val counted = new.habits.filter { it.kept && it.habit.cents > 0 && !it.habit.isIn(moved) }.mapIndexed { i, (habit) ->
         Movement(firstId + i, MovementKind.Expense, habit.cents, new.paidOn, habit.categoryId, habit.line)
     }
-    return new.envelopes.fold(closed) { budget, choice -> budget.choose(choice) }.copy(
+    val started = new.envelopes.fold(closed) { budget, choice -> budget.choose(choice) }.copy(
         // An unchecked habit skips this month, and is offered again the next.
         habits = new.habits.map { it.habit },
-        month = Month(new.name, new.paidOn, new.nextPay, new.pay, counted),
+        month = Month(new.name, new.paidOn, new.nextPay, new.pay, counted + moved, month?.latestId.takeIf { id -> moved.any { it.id == id } }),
         closedMonths = closedMonths + listOfNotNull(closed.month),
+        lastPayday = null,
     )
+    return if (month == null) started else started.copy(lastPayday = LastPayday(before = alone(), after = started.alone()))
+}
+
+private fun Budget.alone() = copy(closedMonths = emptyList(), lastPayday = null)
+
+/** What the user decided or noted. The order of the lines and the highlighted movement follow from it. */
+private fun Budget.decisions() = alone().copy(
+    initialSavings = 0,
+    categories = categories.map { it.copy(lines = it.lines.sorted()) },
+    month = month?.copy(latestId = null),
+)
+
+/**
+ * Goes back to before the last payday, for a month started too early. Null as soon as something was
+ * noted or changed since: going back would lose it.
+ */
+fun Budget.reopened(): Budget? {
+    val last = lastPayday?.takeIf { decisions() == it.after.decisions() } ?: return null
+    return last.before.copy(closedMonths = closedMonths.dropLast(1), initialSavings = initialSavings)
 }

@@ -126,6 +126,7 @@ expenses() {
   adb shell input keyevent KEYCODE_ENTER # "OK": closes the keyboard if it is shown
   tap "Add expense"
   see "€1,385.50"
+  sleep 2 # the month scrolls back up by itself first
   scroll_down
   see "Cinema"
   shot month-bottom
@@ -146,7 +147,7 @@ expenses() {
   tap "Restaurants"
   tap "Line envelope"
   type_amount 70
-  tap "Continue"
+  tap "Save amount"
   tap "Save line"
   see "€70 left of €70"
   tap "Restaurants"

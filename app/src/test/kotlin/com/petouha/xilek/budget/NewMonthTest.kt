@@ -140,4 +140,54 @@ class NewMonthTest {
         assertEquals(listOf(1L, 2L, 3L, 4L, 5L), ids)
         assertEquals(6, february.nextMovementId())
     }
+
+    private val payday = LocalDate.of(2027, 1, 28)
+    private fun Budget.spend(cents: Long, on: LocalDate, kind: MovementKind = MovementKind.Expense) =
+        putMovement(Movement(nextMovementId(), kind, cents, on, "charges".takeIf { kind == MovementKind.Expense }))
+
+    @Test fun `what was noted since the payday moves to the new month`() {
+        val january = fresh.paid(december).spend(1_000, payday.minusDays(1)).spend(3_000, payday).spend(500, payday.plusDays(2), MovementKind.Income)
+        val february = january.paid(payday)
+        val closed = february.closedMonths.single()
+        assertEquals(listOf(60_000L, 15_000L, 1_000L, 124_000L), closed.movements.map { it.cents })
+        assertEquals(listOf(60_000L, 15_000L, 3_000L, 500L), february.month!!.movements.map { it.cents })
+        assertEquals(200_500L - 78_000 - 40_000, february.month!!.totals(categories).left)
+        assertEquals(january.month!!.latestId.takeIf { february.month!!.movements.any { m -> m.id == it } }, february.month!!.latestId)
+        val ids = (closed.movements + february.month!!.movements).map { it.id }
+        assertEquals(ids.size, ids.toSet().size)
+    }
+
+    @Test fun `a month started again the same day keeps its movements`() {
+        val twice = fresh.paid(december).spend(3_000, december).paid(december)
+        assertEquals(listOf(60_000L, 15_000L), twice.month!!.movements.map { it.cents })
+    }
+
+    @Test fun `a month started too early can be undone, as long as nothing is noted`() {
+        val january = fresh.setEnvelope("charges", 7_000, "Loyer").paid(december).spend(3_000, payday)
+        val proposal = january.proposeMonth(payday, French)
+        val february = january.startMonth(proposal.copy(envelopes = proposal.envelopes.map { it.copy(kept = false) }, habits = emptyList()), French)
+        assertEquals(january, february.reopened())
+        // Noted, then deleted: nothing is lost by going back.
+        val noted = february.spend(100, payday)
+        assertNull(noted.reopened())
+        assertEquals(january, noted.deleteMovement(noted.month!!.latestId!!).reopened())
+        assertNull(february.addLine("charges", "Eau").reopened())
+        assertNull(february.setEnvelope("quotidien", 5_000).reopened())
+        assertNull(february.editMonth { it.copy(pay = 1) }.reopened())
+        assertNull(fresh.paid(december).reopened())
+        assertNull(february.reopened()!!.reopened())
+    }
+
+    @Test fun `a month can still be reopened after a change of language`() {
+        val february = fresh.paid(december).paid(payday)
+        assertEquals(february.reopened()!!.translatedTo(Language.English), february.translatedTo(Language.English).reopened())
+    }
+
+    @Test fun `a habit already noted since the payday is not counted twice`() {
+        val january = fresh.paid(december)
+        val noted = january.putMovement(Movement(january.nextMovementId(), MovementKind.Expense, 61_000, payday, "charges", "Loyer"))
+        val february = noted.paid(payday)
+        assertEquals(listOf(61_000L), february.month!!.movementsOf("charges", "Loyer").map { it.cents })
+        assertEquals(listOf(rent, saving), february.habits)
+    }
 }

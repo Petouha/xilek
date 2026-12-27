@@ -21,16 +21,25 @@ fun glyphOf(categoryId: String) = when (categoryId) {
     else -> "◈"
 }
 
+/** What a movement without a line is called: its category, or what it is. */
+fun Shell.nameOf(m: Movement): String = when (m.kind) {
+    MovementKind.Income -> text(R.string.income)
+    MovementKind.Withdrawal -> text(R.string.withdrawn)
+    MovementKind.Deposit -> text(R.string.deposited)
+    MovementKind.Expense -> m.categoryId?.let { budget.category(it).name }.orEmpty()
+}
+
 @Composable
-fun MovementRow(shell: Shell, m: Movement, withCategory: Boolean = true, editable: Boolean = true) {
+fun MovementRow(shell: Shell, m: Movement, withCategory: Boolean = true, editable: Boolean = true, withDate: Boolean = false) {
     val category = m.categoryId?.let { shell.budget.category(it).name }
-    val title = when (m.kind) {
-        MovementKind.Income -> stringResource(R.string.income)
-        MovementKind.Withdrawal -> stringResource(R.string.withdrawn)
-        MovementKind.Deposit -> stringResource(R.string.deposited)
-        MovementKind.Expense -> m.line ?: category.orEmpty()
+    val title = m.line ?: shell.nameOf(m)
+    val date = when {
+        !withDate -> null
+        m.date == shell.today -> stringResource(R.string.today)
+        m.date == shell.today.minusDays(1) -> stringResource(R.string.yesterday)
+        else -> m.date.brief()
     }
-    val note = listOfNotNull(category.takeIf { withCategory && m.line != null }, m.note.ifEmpty { null }).joinToString(", ")
+    val note = listOfNotNull(date, category.takeIf { withCategory && m.line != null }, m.note.ifEmpty { null }).joinToString(", ")
     // A "+" is money the month gains.
     val gained = m.kind == MovementKind.Income || m.kind == MovementKind.Withdrawal
     ValueRow(title, (if (gained) "+ " else "") + Money.format(m.cents), note, onClick = if (editable) ({ shell.edit(m) }) else null)

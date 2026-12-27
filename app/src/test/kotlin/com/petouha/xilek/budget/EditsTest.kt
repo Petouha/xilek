@@ -178,4 +178,33 @@ class EditsTest {
         assertEquals(4, month.dayNumber(today))
         assertEquals(37, month.dayNumber(month.nextPay.plusDays(9)))
     }
+
+    @Test fun `saving a line without an expense keeps the amount of its habit`() {
+        val skipped = start.deleteMovement(start.month!!.movementsOf("charges", "Loyer").single().id)
+        assertEquals(skipped, skipped.saveLine("charges", "Loyer", "Loyer", monthly = true, cents = 0, today))
+        val renamed = skipped.saveLine("charges", "Loyer", "Appartement", monthly = true, cents = 0, today)
+        assertEquals(60_000, renamed.habit("charges", "Appartement")!!.cents)
+    }
+
+    @Test fun `two merged lines add up their habits`() {
+        val joined = start.saveLine("charges", "Forfait", "Loyer", monthly = true, cents = 1_200, today)
+        assertEquals(listOf(rent.copy(cents = 61_200)), joined.habits)
+        assertEquals(start.left(), joined.left())
+    }
+
+    @Test fun `what is taken back from savings counts against what was put in`() {
+        val given = start.putMovement(Movement(start.nextMovementId(), Deposit, 5_000, today))
+        assertEquals(-2_000, given.putMovement(Movement(given.nextMovementId(), Withdrawal, 7_000, today)).month!!.savedInMonth)
+    }
+
+    @Test fun `clearing the month keeps its habits, its lines and its envelopes`() {
+        val with = start.setEnvelope("loisirs", 7_000)
+        val busy = with.spend(1_000, "Cinéma").spend(500, "Loyer", "charges")
+            .let { it.putMovement(Movement(it.nextMovementId(), Withdrawal, 4_000, today)) }
+        val cleared = busy.clearMonth()
+        assertEquals(with.month, cleared.month)
+        assertEquals(busy.categories, cleared.categories)
+        assertEquals(start.savings, cleared.savings)
+        assertEquals(cleared, cleared.clearMonth())
+    }
 }
