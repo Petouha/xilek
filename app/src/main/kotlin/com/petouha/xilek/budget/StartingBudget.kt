@@ -56,19 +56,21 @@ fun Budget.translatedTo(language: Language): Budget {
         m.copy(line = if (categoryId == null) m.line else m.line?.let { renaming.line(categoryId, it) }, note = note)
     }
     val translated = { m: Month -> m.copy(name = translatedMonthName(m.name, language), movements = m.movements.map(movement)) }
+    val category = { c: Category ->
+        val word = startingCategories.find { it.id == c.id }?.name
+        c.copy(
+            name = if (word != null && word.means(c.name)) word.speak(language) else c.name,
+            lines = c.lines.map { renaming.line(c.id, it) },
+            lineEnvelopes = c.lineEnvelopes.mapKeys { (line, _) -> renaming.line(c.id, line) },
+        )
+    }
     return copy(
-        categories = categories.map { c ->
-            val word = startingCategories.find { it.id == c.id }?.name
-            c.copy(
-                name = if (word != null && word.means(c.name)) word.speak(language) else c.name,
-                lines = c.lines.map { renaming.line(c.id, it) },
-                lineEnvelopes = c.lineEnvelopes.mapKeys { (line, _) -> renaming.line(c.id, line) },
-            )
-        },
+        categories = categories.map(category),
         habits = habits.map(renaming::habit),
         month = month?.let(translated),
         closedMonths = closedMonths.map(translated),
         pausedEnvelopes = pausedEnvelopes.map(renaming::envelope),
+        lastPayday = lastPayday?.let { LastPayday(it.before.translatedTo(language), it.after.translatedTo(language)) },
     )
 }
 

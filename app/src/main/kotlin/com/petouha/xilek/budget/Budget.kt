@@ -12,8 +12,9 @@ import kotlinx.serialization.UseSerializers
 /** The category whose expenses are money set aside. */
 const val SAVINGS_ID = "economies"
 
+/** A deposit is money the user already had elsewhere: it goes straight to savings, and the month does not see it. */
 @Serializable
-enum class MovementKind { Expense, Income, Withdrawal }
+enum class MovementKind { Expense, Income, Withdrawal, Deposit }
 
 @Serializable
 data class Movement(
@@ -21,7 +22,7 @@ data class Movement(
     val kind: MovementKind,
     val cents: Long,
     val date: LocalDate,
-    /** Null for money received and withdrawals, which belong to no category. */
+    /** Only an expense belongs to a category. For the others, null. */
     val categoryId: String? = null,
     val line: String? = null,
     val note: String = "",
@@ -61,9 +62,21 @@ data class Totals(val total: Long, val spent: Long, val reserved: Long, val late
 
     /** The money that still exists, reserved or not. Overspending leaves nothing, not a debt. */
     val unspent: Long get() = (total - spent).coerceAtLeast(0)
+
+    /** By how much the envelopes reserve money that is not there. Nothing is overspent for all that. */
+    val uncovered: Long get() = if (spent > total) 0 else (-left).coerceAtLeast(0)
+
+    /** By how much too much was spent. */
+    val over: Long get() = (spent - total).coerceAtLeast(0)
 }
 
 private fun Month.sum(kind: MovementKind) = movements.filter { it.kind == kind }.sumOf { it.cents }
+
+/** What came in: the pay, money received, and what was taken back from savings. */
+val Month.received: Long get() = pay + sum(MovementKind.Income) + sum(MovementKind.Withdrawal)
+
+/** What went out, savings included. */
+val Month.spent: Long get() = sum(MovementKind.Expense)
 
 fun Month.spentIn(categoryId: String): Long =
     movements.filter { it.kind == MovementKind.Expense && it.categoryId == categoryId }.sumOf { it.cents }
@@ -84,15 +97,15 @@ fun Month.leftInEnvelopes(categories: List<Category>): List<Envelope> = categori
 }.filter { it.cents > 0 }
 
 fun Month.totals(categories: List<Category>) = Totals(
-    total = pay + sum(MovementKind.Income) + sum(MovementKind.Withdrawal),
-    spent = sum(MovementKind.Expense),
+    total = received,
+    spent = spent,
     // An overspent envelope reserves nothing more: the excess is already in the expenses.
     reserved = leftInEnvelopes(categories).sumOf { it.cents },
     latest = movements.find { it.id == latestId && it.kind == MovementKind.Expense }?.cents ?: 0,
 )
 
-/** At least 1: the date is an estimate, and the month goes on until the pay arrives. */
-fun Month.daysLeft(today: LocalDate): Long = ChronoUnit.DAYS.between(today, nextPay).coerceAtLeast(1)
+/** Negative when the pay is late: the date is an estimate, and the month goes on until the pay arrives. */
+fun Month.daysLeft(today: LocalDate): Long = ChronoUnit.DAYS.between(today, nextPay)
 
 /** The expected length of the month, in days. */
 val Month.length: Int get() = ChronoUnit.DAYS.between(paidOn, nextPay).coerceAtLeast(1).toInt()
@@ -100,7 +113,15 @@ val Month.length: Int get() = ChronoUnit.DAYS.between(paidOn, nextPay).coerceAtL
 /** Today's place in the month, from 1. Stops at the last day when the pay is late. */
 fun Month.dayNumber(today: LocalDate): Int = (ChronoUnit.DAYS.between(paidOn, today) + 1).coerceIn(1L, length.toLong()).toInt()
 
-private fun Month.savedInMonth() = spentIn(SAVINGS_ID) - sum(MovementKind.Withdrawal)
+/** What went to savings, from the month or from elsewhere. */
+val Month.addedToSavings: Long get() = spentIn(SAVINGS_ID) + sum(MovementKind.Deposit)
+
+/** What the month did to savings. Negative when more was taken back than put in. */
+val Month.savedInMonth: Long get() = addedToSavings - sum(MovementKind.Withdrawal)
+
+/** The budget just before the last payday and just after, without the closed months, to go back to the first as long as the second did not change. */
+@Serializable
+data class LastPayday(val before: Budget, val after: Budget)
 
 @Serializable
 data class Budget(
@@ -114,10 +135,12 @@ data class Budget(
     val closedMonths: List<Month> = emptyList(),
     /** The envelopes skipped this month, to offer again on the next payday. */
     val pausedEnvelopes: List<Envelope> = emptyList(),
+    /** Null when the month in progress did not close another one. */
+    val lastPayday: LastPayday? = null,
 ) {
     // Computed again from every movement: a running total saved apart could drift.
-    val savingsBeforeMonth: Long get() = initialSavings + closedMonths.sumOf { it.savedInMonth() }
-    val savings: Long get() = savingsBeforeMonth + (month?.savedInMonth() ?: 0)
+    val savingsBeforeMonth: Long get() = initialSavings + closedMonths.sumOf { it.savedInMonth }
+    val savings: Long get() = savingsBeforeMonth + (month?.savedInMonth ?: 0)
 
     /**
      * The largest possible withdrawal. When editing a withdrawal, its old amount becomes

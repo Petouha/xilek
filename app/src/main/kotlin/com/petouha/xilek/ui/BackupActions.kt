@@ -44,7 +44,7 @@ fun rememberRestore(shell: Shell, onError: (String) -> Unit): () -> Unit {
                 onError(shell.text(R.string.not_a_backup))
             } else {
                 shell.goHome()
-                shell.change(shell.text(R.string.restored)) { restored }
+                shell.change(shell.text(R.string.restored), checked = false) { restored }
             }
         }
     }

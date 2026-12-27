@@ -18,7 +18,7 @@ android {
         // Android refuses to install an older version: the build number only goes up.
         // The offset clears the builds made before this repository, which had reached 17.
         versionCode = 100 + (System.getenv("GITHUB_RUN_NUMBER")?.toInt() ?: 0)
-        versionName = "0.2"
+        versionName = "0.3"
     }
     // Every GitHub build has the same signature: changing it would mean uninstalling the app, and
     // losing its data. The key is a repository secret. Without it, the APK gets the debug key.
@@ -62,4 +62,42 @@ dependencies {
     implementation(libs.activity.compose)
     implementation(libs.serialization.json)
     testImplementation(libs.junit)
+}
+
+// For scripts/preview.sh, which runs the app in a window of the computer. A normal build has none of this.
+if (providers.gradleProperty("simulator").isPresent) {
+    val robolectric = "4.18.1"
+    android {
+        testOptions.unitTests.isIncludeAndroidResources = true
+        sourceSets.getByName("test") {
+            kotlin.directories.add("src/simulator/kotlin")
+            resources.directories.add("src/simulator/resources")
+        }
+    }
+    dependencies {
+        testImplementation("org.robolectric:robolectric:$robolectric")
+        testImplementation("org.robolectric:simulator:$robolectric")
+    }
+    // Written to a file for java to read: started from here, the app would keep Gradle in memory with it.
+    tasks.register("simulatorArguments") {
+        val resources = files(tasks.named("packageDebugUnitTestForUnitTest"))
+        val classpath = files(tasks.named<Test>("testDebugUnitTest").map { it.classpath })
+        val arguments = layout.buildDirectory.file("simulator.args")
+        inputs.files(resources, classpath)
+        outputs.file(arguments)
+        doLast {
+            val apk = resources.asFileTree.first { it.name.endsWith(".ap_") }
+            arguments.get().asFile.writeText(
+                """
+                -cp "${classpath.asPath}"
+                -Drobolectric.createActivityContexts=true
+                -Drobolectric.useEmbeddedViewRoot=true
+                -Drobolectric.windowManager.useRequestedSize=true
+                -Drobolectric.bindRealServices=true
+                -Drobolectric.installDefaultUncaughtExceptionHandler=true
+                org.robolectric.simulator.SimulatorMain "$apk"
+                """.trimIndent(),
+            )
+        }
+    }
 }

@@ -36,7 +36,12 @@ fun CategoryPage(shell: Shell, month: Month, categoryId: String) {
             color = Diode.colors.textMuted,
         )
     }
-    if (savings) SavingsActions(shell) else Envelope(shell, category)
+    if (savings) {
+        SavingsActions(shell)
+        if (shell.budget.initialSavings > 0) InitialSavings(shell)
+    } else {
+        Envelope(shell, category)
+    }
 
     GroupLabel(stringResource(R.string.lines))
     DiodeCard {
@@ -61,7 +66,7 @@ fun CategoryPage(shell: Shell, month: Month, categoryId: String) {
     }
     // A line's expenses show inside the line. Here, the ones that have none.
     val others = month.movements.filter {
-        (savings && it.kind == MovementKind.Withdrawal) ||
+        (savings && (it.kind == MovementKind.Withdrawal || it.kind == MovementKind.Deposit)) ||
             (it.kind == MovementKind.Expense && it.categoryId == categoryId && it.line !in category.lines)
     }
     MovementsByDay(shell, others, withCategory = false)
@@ -98,6 +103,18 @@ private fun SavingsActions(shell: Shell) {
             Emphasis.Quiet,
             enabled = shell.budget.withdrawable() > 0,
         )
+    }
+}
+
+/** Next to the total it is part of: elsewhere, the same money could be added a second time without noticing. */
+@Composable
+private fun InitialSavings(shell: Shell) {
+    val title = stringResource(R.string.initial_savings)
+    val saved = stringResource(R.string.change_saved)
+    DiodeCard {
+        ValueRow(title, Money.format(shell.budget.initialSavings), stringResource(R.string.before_first_month)) {
+            shell.editor.open(AmountEdit(title, shell.budget.initialSavings) { cents -> shell.change(saved) { it.copy(initialSavings = cents) } })
+        }
     }
 }
 

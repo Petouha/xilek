@@ -1,5 +1,6 @@
 package com.petouha.xilek.ui
 
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -10,6 +11,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
@@ -26,6 +28,7 @@ import com.petouha.xilek.budget.dayNumber
 import com.petouha.xilek.budget.daysLeft
 import com.petouha.xilek.budget.latestFirst
 import com.petouha.xilek.budget.length
+import com.petouha.xilek.budget.savedInMonth
 import com.petouha.xilek.budget.spentIn
 import com.petouha.xilek.budget.totals
 import kotlinx.coroutines.delay
@@ -35,37 +38,56 @@ private const val LATEST_SHOWN = 4
 // Time to see the full grid before the fixed costs switch it off.
 private const val FULL_GRID_MILLIS = 450L
 
+// Time for the sheet to clear the grid: a change behind it would be over before being seen.
+private const val SHEET_LEAVES_MILLIS = 260L
+
 @Composable
 fun MonthPage(shell: Shell, month: Month) {
     val budget = shell.budget
     val totals = month.totals(budget.categories)
-    var full by remember { mutableStateOf(shell.arriving) }
-    LaunchedEffect(Unit) {
-        if (!full) return@LaunchedEffect
+    var shown by remember { mutableStateOf(if (shell.arriving) Totals(totals.total, 0, 0, 0) else totals) }
+    val scroll = LocalPageScroll.current
+    LaunchedEffect(totals) {
+        val arriving = shell.arriving
         shell.arrived()
-        delay(FULL_GRID_MILLIS)
-        full = false
+        if (shown == totals) return@LaunchedEffect
+        // Whatever cuts this short, a finger on the screen included, the right amount shows.
+        try {
+            if (arriving) {
+                delay(FULL_GRID_MILLIS)
+            } else {
+                delay(SHEET_LEAVES_MILLIS)
+                scroll?.animateScrollTo(0, tween(DiodeMotion.PAGE, easing = DiodeMotion.Out))
+            }
+        } finally {
+            shown = totals
+        }
     }
     Column(Modifier.padding(top = 20.dp, bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         DiodeText(month.name, Diode.type.title)
         DiodeText(stringResource(R.string.paid_on_date, month.paidOn.spoken()), Diode.type.support, color = Diode.colors.textMuted)
     }
     TileGrid {
-        Tile(TileSpan.Banner, now = totals.left >= 0) { Left(if (full) Totals(totals.total, 0, 0, 0) else totals) }
+        Tile(TileSpan.Banner, now = shown.over == 0L) { Left(shown) }
         val days = month.daysLeft(shell.today).toInt()
         Tile(TileSpan.Square, shape = DiodeShapes.round, onClick = { shell.go(Route(Place.Paid)) }) {
+            val late = -days
             Dial(
                 month.dayNumber(shell.today),
                 month.length,
-                pluralStringResource(R.plurals.day_word, days),
-                pluralStringResource(R.plurals.dial_description, days, days, month.nextPay.spoken()),
-                figure = days.toString(),
+                if (late > 0) stringResource(R.string.late_word) else pluralStringResource(R.plurals.day_word, days),
+                when {
+                    late > 0 -> pluralStringResource(R.plurals.late_description, late, late, month.nextPay.spoken())
+                    late == 0 -> stringResource(R.string.due_today)
+                    else -> pluralStringResource(R.plurals.dial_description, days, days, month.nextPay.spoken())
+                },
+                figure = if (late > 0) "+$late" else days.toString(),
             )
         }
         FigureTile(
             stringResource(R.string.savings),
             Money.format(budget.savings),
-            stringResource(R.string.saved_this_month, Money.format(month.spentIn(SAVINGS_ID))),
+            month.savedInMonth.let { if (it == 0L) "" else stringResource(R.string.saved_this_month, (if (it > 0) "+ " else "") + Money.format(it)) },
         ) { shell.go(Route(Place.Category, SAVINGS_ID)) }
     }
     DiodeCard {
@@ -77,7 +99,10 @@ fun MonthPage(shell: Shell, month: Month) {
     if (month.movements.isEmpty()) {
         DiodeText(stringResource(R.string.nothing_yet), color = Diode.colors.textMuted)
     } else {
-        DiodeCard { month.movements.latestFirst().take(LATEST_SHOWN).forEach { key(it.id) { MovementRow(shell, it) } } }
+        DiodeCard { month.movements.latestFirst().take(LATEST_SHOWN).forEach { key(it.id) { MovementRow(shell, it, withDate = true) } } }
+    }
+    // Past months can be searched from there, even before the first expense of this one.
+    if (month.movements.isNotEmpty() || budget.closedMonths.isNotEmpty()) {
         DiodeButton(stringResource(R.string.see_all), { shell.go(Route(Place.Movements)) }, Modifier.fillMaxWidth(), Emphasis.Quiet)
     }
 }
@@ -99,8 +124,10 @@ private fun CategoryHeader(category: Category, spent: Long, onClick: () -> Unit)
 /** What is left to spend, and the month in a hundred dots. */
 @Composable
 private fun Left(totals: Totals) {
-    val over = totals.left < 0
-    val shown = if (over) -totals.left else totals.left
+    val over = totals.over > 0
+    // Envelopes that promise too much are not an overspending: the money is still there.
+    val uncovered = totals.uncovered > 0
+    val shown = if (over) totals.over else if (uncovered) totals.unspent else totals.left
     Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             DotText(
@@ -111,13 +138,19 @@ private fun Left(totals: Totals) {
                 color = if (over) Diode.colors.signalText else Diode.colors.text,
                 spokenText = Money.format(shown),
             )
-            DiodeText(stringResource(if (over) R.string.over_total else R.string.left_of_total, Money.format(totals.total)))
+            DiodeText(
+                if (uncovered) {
+                    stringResource(R.string.uncovered_total, Money.format(totals.reserved))
+                } else {
+                    stringResource(if (over) R.string.over_total else R.string.left_of_total, Money.format(totals.total))
+                },
+            )
         }
         DotGrid(
             listOf(
                 DotPart(DotTone.Unlit, totals.spent - totals.latest),
                 DotPart(DotTone.Signal, totals.latest),
-                DotPart(DotTone.Dim, totals.reserved),
+                DotPart(DotTone.Dim, if (over) totals.reserved else totals.reserved.coerceAtMost(totals.unspent)),
             ),
             totals.total,
             stringResource(R.string.grid_description, Money.format(totals.spent), Money.format(totals.reserved)),
@@ -138,6 +171,9 @@ private fun Left(totals: Totals) {
 @Composable
 fun MovementsPage(shell: Shell, month: Month) {
     BackHeader(stringResource(R.string.movements), shell::back)
+    var query by rememberSaveable { mutableStateOf("") }
+    DiodeTextField(stringResource(R.string.search), query, { query = it }, placeholder = stringResource(R.string.search_example))
+    if (query.isNotBlank()) return SearchResults(shell, query)
     if (month.movements.isEmpty()) DiodeText(stringResource(R.string.nothing_yet), color = Diode.colors.textMuted)
     MovementsByDay(shell, month.movements, withCategory = true)
 }

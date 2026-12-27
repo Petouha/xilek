@@ -16,6 +16,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
@@ -41,11 +42,15 @@ import com.petouha.xilek.budget.HabitChoice
 import com.petouha.xilek.budget.Language
 import com.petouha.xilek.budget.Month
 import com.petouha.xilek.budget.NewMonth
+import com.petouha.xilek.budget.beganJustBefore
+import com.petouha.xilek.budget.isIn
 import com.petouha.xilek.budget.leftInEnvelopes
+import com.petouha.xilek.budget.notedSince
 import com.petouha.xilek.budget.proposeMonth
 import com.petouha.xilek.budget.startMonth
 import com.petouha.xilek.budget.totals
 import com.petouha.xilek.budget.translatedTo
+import com.petouha.xilek.budget.without
 import java.time.LocalDate
 import kotlinx.serialization.json.Json
 
@@ -73,7 +78,8 @@ fun PaidScreen(
     val context = LocalContext.current
     // The real computation, not a copy: what is announced as left here will be the month's.
     val started = budget.copy(initialSavings = initialSavings).startMonth(new, AppLanguage.current)
-    val left = started.month?.totals(started.categories)?.left ?: 0
+    val totals = started.month?.totals(started.categories)
+    val left = totals?.left ?: 0
     val payTitle = stringResource(R.string.pay_amount)
     val savingsTitle = stringResource(R.string.initial_savings)
 
@@ -99,6 +105,13 @@ fun PaidScreen(
             }
         }
         BackHeader(stringResource(R.string.paid), onBack)
+        budget.month?.let { month ->
+            val days = month.beganJustBefore(new.paidOn) ?: return@let
+            DiodeText(
+                if (days == 0) stringResource(R.string.began_same_day, month.name) else pluralStringResource(R.plurals.began_days_before, days, month.name, days),
+                color = Diode.colors.signalText,
+            )
+        }
         Column(
             Modifier.clickable(role = Role.Button) { open(payTitle, new.pay) { new = new.copy(pay = it) } }.padding(vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -109,15 +122,19 @@ fun PaidScreen(
         // At the top, to see it move while filling in what comes back every month.
         if (new.pay > 0) {
             DiodeValue(
-                stringResource(if (left >= 0) R.string.will_be_left else R.string.will_be_missing, Money.format(if (left >= 0) left else -left)),
+                when {
+                    left >= 0 -> stringResource(R.string.will_be_left, Money.format(left))
+                    totals != null && totals.uncovered > 0 -> stringResource(R.string.will_be_uncovered, Money.format(totals.uncovered))
+                    else -> stringResource(R.string.will_be_missing, Money.format(totals?.over ?: 0))
+                },
                 modifier = Modifier.padding(bottom = 8.dp),
                 color = if (left >= 0) Diode.colors.text else Diode.colors.signalText,
             )
         }
-        DiodeTextField(stringResource(R.string.month_name), new.name, { new = new.copy(name = it) })
+        DiodeTextField(stringResource(R.string.month_name), new.name, { new = new.copy(name = it.take(NAME_LENGTH)) })
         DiodeCard {
             ValueRow(stringResource(R.string.paid_on), new.paidOn.spoken()) {
-                pickDate(context, new.paidOn, to = today) { new = new.paidOn(it, AppLanguage.current) }
+                pickDate(context, new.paidOn, from = budget.month?.paidOn, to = today) { new = new.paidOn(it, AppLanguage.current) }
             }
             ValueRow(stringResource(R.string.next_pay), new.nextPay.spoken()) {
                 pickDate(context, new.nextPay, from = new.paidOn.plusDays(1)) { new = new.copy(nextPay = it) }
@@ -126,12 +143,28 @@ fun PaidScreen(
                 ValueRow(savingsTitle, Money.format(initialSavings)) { open(savingsTitle, initialSavings) { initialSavings = it } }
             }
         }
-        budget.month?.let { WhatIsLeft(it, budget.categories) }
+        budget.month?.let { month ->
+            val moved = month.notedSince(new.paidOn)
+            WhatIsLeft(month.without(moved), budget.categories)
+            if (moved.isNotEmpty()) {
+                DiodeText(
+                    pluralStringResource(R.plurals.moved_to_new_month, moved.size, moved.size, new.paidOn.spoken(), new.name.trim().inSentence()),
+                    Diode.type.support,
+                    Modifier.padding(horizontal = 4.dp),
+                    Diode.colors.textMuted,
+                )
+            }
+        }
+        val moved = budget.month?.notedSince(new.paidOn).orEmpty()
         if (new.habits.isNotEmpty()) {
             GroupLabel(stringResource(R.string.habits))
             DiodeCard {
                 new.habits.forEachIndexed { i, choice ->
                     val change = { changed: HabitChoice -> new = new.copy(habits = new.habits.toMutableList().also { it[i] = changed }) }
+                    if (choice.habit.isIn(moved)) {
+                        ValueRow(choice.habit.line, stringResource(R.string.already_noted), muted = true, onClick = null)
+                        return@forEachIndexed
+                    }
                     DiodeCheckRow(
                         choice.habit.line,
                         choice.kept,
@@ -172,13 +205,15 @@ private fun Envelope.nameIn(categories: List<Category>) = line ?: categories.fir
 @Composable
 private fun WhatIsLeft(month: Month, categories: List<Category>) {
     val totals = month.totals(categories)
-    val envelopes = month.leftInEnvelopes(categories)
-    if (envelopes.isEmpty() && totals.left <= 0) return
+    // Once too much is spent, there is no money left behind the envelopes either.
+    val envelopes = if (totals.over > 0) emptyList() else month.leftInEnvelopes(categories)
+    if (envelopes.isEmpty() && totals.left == 0L) return
     GroupLabel(stringResource(R.string.left_goes_to_savings))
     Column(Modifier.padding(horizontal = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         envelopes.forEach { LeftRow(it.nameIn(categories), Money.format(it.cents)) }
         if (totals.left > 0) LeftRow(stringResource(R.string.left_free), Money.format(totals.left))
-        if (totals.left < 0) LeftRow(stringResource(R.string.left_overspent), Money.format(totals.left))
+        if (totals.uncovered > 0) LeftRow(stringResource(R.string.left_uncovered), Money.format(-totals.uncovered))
+        if (totals.over > 0) LeftRow(stringResource(R.string.left_overspent), Money.format(-totals.over))
         LeftRow(stringResource(R.string.to_savings), "+ " + Money.format(totals.unspent), Diode.type.heading)
     }
 }

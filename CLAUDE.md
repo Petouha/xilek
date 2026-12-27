@@ -16,7 +16,7 @@ start of a session, keep it up to date, never commit it.
 | **Month** | Mois | the time between two paydays. It starts when the user says "I got paid", never on a fixed date |
 | **Category** | Classe | a broad group: Bills, Daily, Leisure, Unexpected, Savings. Six at most |
 | **Line** (or tag) | Ligne | an item in a category: Rent, Groceries, Restaurants… |
-| **Movement** | Mouvement | an expense, money received, or a withdrawal from savings |
+| **Movement** | Mouvement | an expense, money received, a withdrawal from savings, or a deposit into them |
 | **Envelope** | Enveloppe | an optional amount reserved for a category or a line. Purchases lower it |
 | **Habit** | Habitude | a line that comes back every month, offered on payday |
 
@@ -24,14 +24,21 @@ start of a session, keep it up to date, never commit it.
 
 ### The month
 - "I got paid" asks for the amount, the payday, the estimated next payday, the name of the month and
-  the habits to keep. The date can be in the past: the user catches up afterwards.
+  the habits to keep. The date can be in the past: the user catches up afterwards. What was noted since
+  that date moves to the new month, and a habit already noted there is not counted twice.
 - From the 15th, the name offered is that of the next month: that is when the money will be used.
 - The next payday is an estimate, offered on the 27th of the month that bears this name. If it
   changes, nothing breaks: the month lasts until the next "I got paid".
 - Checked habits are counted right away, on the payday.
-- Each month starts from zero. **Only savings add up.** A closed month is kept.
+- Each month starts from zero. **Only savings add up.** A closed month is kept, and can be read but not
+  edited: savings depend on it. Only an empty one can go, see below.
 - On payday, **everything left goes to savings**, envelopes and free money alike. The screen shows the
   details before confirming. A month in the red pays nothing in and takes nothing out.
+- A month started too early can be reopened from the settings, as long as nothing was noted or changed since.
+- The month in progress can be cleared from the settings: what was noted goes, the habits counted on payday
+  stay, and so do lines and envelopes.
+- Two paydays less than two weeks apart: the app says so before starting the month, and does not forbid it.
+- A closed month where nothing was noted can be deleted, with what it had sent to savings.
 - Envelopes are offered again on payday, checked. Unchecked, an envelope skips a month.
 
 ### What is left
@@ -40,26 +47,38 @@ start of a session, keep it up to date, never commit it.
   what is left in the envelopes of its lines. A line draws from its category: the same money is not
   reserved twice.
 - `left = total − expenses − reserved`. Setting money aside counts as an expense of the month.
-- Nobody withdraws more than they have set aside: the app refuses and says how much there is.
-- What is left can be negative: the app then shows "over your €2,000" and the whole grid turns red.
+- Money the user already had can go straight to savings ("On top"): savings rise, the month does not change.
+- Nobody withdraws more than they have set aside: the app refuses and says how much there is. Nor can an
+  edit or a deletion take savings below zero.
+- When more is spent than the total, the app shows "over your €2,000" and the whole grid turns red.
+- When only the envelopes go over, nothing is overspent: the app shows the money still there, all in gray, and
+  how much the envelopes reserve.
 
 ### Adding
+- Under the amount, the three lines used most in the last 90 days: one tap fills in category and line. Habits
+  and savings are left out.
 - The order is: amount, category, then line, note and date. **The line and the note are optional.** The
   date is today's, and can be changed.
 - A line can be created without leaving the add sheet. The last line used moves to the front.
 - The "+" follows the place: from a category, only its lines; from a line, neither the category nor
   the line is asked again.
+- Once added, the undo bar says what is left, and the month scrolls back up to show the dots go out.
 - "Money received" is entered from the same button and raises the month's total.
 
 ### Editing
-- Everything can be edited: a movement, a line (name, amount, habit), an envelope.
+- Everything can be edited: a movement and its category, a line (name, amount, habit), an envelope.
+- Two merged lines add up their expenses, their habits and their envelopes.
 - A line with a single expense changes its amount directly. With several, each one opens on its own.
 - Deleting a line keeps its expenses in the category, without a name: erasing a name does not give
   money back.
 - No confirmation before deleting: the app offers to undo.
 
 ### The data
-- Everything stays on the phone. No account, no network, no analytics.
+- Everything stays on the phone. No account, no analytics.
+- The app goes online for one thing: updating itself from the GitHub releases, and only when the user
+  touches "Look for an update". A release needs a higher `versionName`, a tag `v` + that name, and one APK.
+- The evening reminder is off until the user turns it on, and only then does Android ask for its permission. It
+  comes when nothing is dated today, without sound, and **never shows an amount**.
 - Amounts are **whole cents** (`Long`), never decimal numbers.
 - The user can export their data to a file and load it back.
 
@@ -84,13 +103,15 @@ start of a session, keep it up to date, never commit it.
 ## Screens
 
 1. **The month**: what is left in large dots, the grid, the dial of days before payday, savings, the
-   categories, the latest movements.
+   categories, the latest movements with their day. "See all" lists the month and searches every month.
 2. **Add**: a sheet in three steps.
 3. **A category**: its total, its envelope, its lines.
-4. **Savings**: the running total, set aside, withdraw.
+4. **Savings**: the running total, set aside, withdraw, and what was there before the first month.
 5. **I got paid**: reached from the dial and the settings.
-6. **Settings**: theme, language, backup.
-7. **Widget**: what is left, and a "+" that opens the add sheet.
+6. **Settings**: theme, language, reminder, backup, updates.
+7. **Past months**: from the bottom bar. A column of dots per month, scrolling back in time, for the whole
+   month or a single category. Below, what the selected month holds, against the usual amount.
+8. **Widget**: what is left, and a "+" that opens the add sheet.
 
 Ruled out: "X € per day".
 
@@ -111,7 +132,10 @@ final say. In short:
 ## Technical
 
 - Kotlin and Jetpack Compose, Android 12 (API 31) at least, like Diode.
-- **Nothing is compiled on the owner's computer**: GitHub Actions runs the tests and builds the APK.
+- **No APK and no emulator on the owner's computer**: GitHub Actions runs the tests and builds the APK.
+- `scripts/preview.sh` shows the real app in a window on the computer, in seconds, with Robolectric. Look
+  there before asking for a GitHub build. `app/src/simulator/` corrects what Robolectric does not do for
+  an app in use: changing language, the dark theme, keeping the data. It has no widget and no file picker.
 - The APK is signed with a stable key, so that an update keeps the data. It lives in the GitHub secret
   `KEYSTORE`, **never in the repository**, which is public.
 - The computations of what is left and of the change of month are plain Kotlin, without Android, and

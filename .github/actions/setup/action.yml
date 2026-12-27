@@ -6,6 +6,8 @@ runs:
     - uses: actions/checkout@v7
       with:
         repository: Petouha/diode
+        # A fixed commit: Diode can change without breaking Xilek. The README names it too.
+        ref: 5935510ae05a16143fa87d57c8ffba3eb639c85c
         persist-credentials: false
         path: diode
     - uses: actions/setup-java@v6
