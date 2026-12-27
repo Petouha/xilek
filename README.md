@@ -15,6 +15,9 @@ choose on the first screen, and can change it in the settings.
 - **Adding an expense** takes a few seconds: an amount, a category, done.
 - **Envelopes** reserve money for a category or for a single line, such as restaurants.
 - **On payday**, your habits come back and everything left goes to savings.
+- **Past months** stay side by side, to compare each one with your usual spending.
+- **Search** finds a movement in any month.
+- **An evening reminder**, off until you turn it on, comes when nothing was noted that day.
 - **A widget** shows what is left on the home screen, with a button to add an expense.
 - **Your data stays on your phone**: no account, no analytics. You can export it to a file and load it
   back.
@@ -39,6 +42,7 @@ Clone [Diode](https://github.com/Petouha/diode) next to this repository, as `dio
 modules and its library versions. Then, with the Android SDK installed:
 
 ```bash
+git -C ../diode checkout 5935510 # the version this app is built with
 ./gradlew :app:testDebugUnitTest :app:assembleRelease
 ```
 
