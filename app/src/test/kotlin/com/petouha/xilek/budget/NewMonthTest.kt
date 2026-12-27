@@ -190,4 +190,38 @@ class NewMonthTest {
         assertEquals(listOf(61_000L), february.month!!.movementsOf("charges", "Loyer").map { it.cents })
         assertEquals(listOf(rent, saving), february.habits)
     }
+
+    @Test fun `a second payday within two weeks is worth a warning`() {
+        val month = fresh.paid(december).month!!
+        assertEquals(0, month.beganJustBefore(december))
+        assertEquals(13, month.beganJustBefore(december.plusDays(13)))
+        assertNull(month.beganJustBefore(december.plusDays(14)))
+    }
+
+    @Test fun `a month where nothing was noted can be deleted, with what it sent to savings`() {
+        val once = fresh.paid(december)
+        // Touched twice by mistake, then a movement noted: it can no longer be reopened.
+        val twice = once.paid(december).spend(1_000, december.plusDays(1))
+        val fixed = twice.deleteClosedMonth(0)
+        assertEquals(emptyList<Month>(), fixed.closedMonths)
+        assertEquals(once.savings, fixed.savings)
+        assertEquals(twice.month, fixed.month)
+        assertNull(fixed.reopened())
+        val old = fresh.copy(closedMonths = listOf(Month("Décembre", december, december, 250_000)))
+        assertEquals(fresh, old.deleteClosedMonth(0))
+    }
+
+    @Test fun `a month with something noted cannot be deleted`() {
+        val real = fresh.paid(december).spend(1_000, december.plusDays(1)).paid(payday)
+        assertEquals(real, real.deleteClosedMonth(0))
+        assertEquals(real, real.deleteClosedMonth(7))
+    }
+
+    @Test fun `deleting an older month leaves the last payday to undo`() {
+        val three = fresh.paid(december).paid(december.plusDays(1)).paid(december.plusDays(2))
+        val fixed = three.deleteClosedMonth(0)
+        assertEquals(1, fixed.closedMonths.size)
+        assertEquals(three.reopened()!!.month, fixed.reopened()!!.month)
+        assertEquals(0, fixed.reopened()!!.closedMonths.size)
+    }
 }

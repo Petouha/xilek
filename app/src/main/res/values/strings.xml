@@ -21,6 +21,11 @@
     <string name="paid">I got paid</string>
     <string name="pay">Pay</string>
     <string name="pay_amount">Pay amount</string>
+    <string name="began_same_day">%1$s began on this very day. Only go on if you got paid again.</string>
+    <plurals name="began_days_before">
+        <item quantity="one">%1$s began %2$d day before this payday. Only go on if you got paid again.</item>
+        <item quantity="other">%1$s began %2$d days before this payday. Only go on if you got paid again.</item>
+    </plurals>
     <string name="set_pay">Tap to enter your pay</string>
     <string name="change_pay">Tap to change the amount</string>
     <string name="month_name">Name of the month</string>
@@ -205,6 +210,10 @@
     <string name="period">%1$s, from %2$s to %3$s</string>
     <string name="kept">Set aside</string>
     <string name="no_line">Without a line</string>
+    <string name="empty_month">Nothing was noted this month.</string>
+    <string name="empty_month_saved">Nothing was noted this month. Deleting it takes back the %1$s it sent to your savings.</string>
+    <string name="delete_month">Delete this month</string>
+    <string name="month_deleted">%1$s deleted</string>
     <string name="see_movements">See the movements</string>
 
     <!-- Updates -->

@@ -20,6 +20,11 @@
     <string name="paid">Je suis payé</string>
     <string name="pay">Paie</string>
     <string name="pay_amount">Montant de la paie</string>
+    <string name="began_same_day">%1$s a commencé ce jour-là. Continue seulement si tu as été payé à nouveau.</string>
+    <plurals name="began_days_before">
+        <item quantity="one">%1$s a commencé %2$d jour avant cette paie. Continue seulement si tu as été payé à nouveau.</item>
+        <item quantity="other">%1$s a commencé %2$d jours avant cette paie. Continue seulement si tu as été payé à nouveau.</item>
+    </plurals>
     <string name="set_pay">Touche pour entrer ta paie</string>
     <string name="change_pay">Touche pour changer le montant</string>
     <string name="month_name">Nom du mois</string>
@@ -205,6 +210,10 @@
     <string name="period">%1$s, du %2$s au %3$s</string>
     <string name="kept">Mis de côté</string>
     <string name="no_line">Sans ligne</string>
+    <string name="empty_month">Rien n\'est noté dans ce mois.</string>
+    <string name="empty_month_saved">Rien n\'est noté dans ce mois. Le supprimer reprend les %1$s partis dans tes économies.</string>
+    <string name="delete_month">Supprimer ce mois</string>
+    <string name="month_deleted">%1$s supprimé</string>
     <string name="see_movements">Voir les mouvements</string>
 
     <!-- Updates -->

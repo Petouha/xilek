@@ -31,12 +31,14 @@ start of a session, keep it up to date, never commit it.
   changes, nothing breaks: the month lasts until the next "I got paid".
 - Checked habits are counted right away, on the payday.
 - Each month starts from zero. **Only savings add up.** A closed month is kept, and can be read but not
-  edited: savings depend on it.
+  edited: savings depend on it. Only an empty one can go, see below.
 - On payday, **everything left goes to savings**, envelopes and free money alike. The screen shows the
   details before confirming. A month in the red pays nothing in and takes nothing out.
 - A month started too early can be reopened from the settings, as long as nothing was noted or changed since.
 - The month in progress can be cleared from the settings: what was noted goes, the habits counted on payday
   stay, and so do lines and envelopes.
+- Two paydays less than two weeks apart: the app says so before starting the month, and does not forbid it.
+- A closed month where nothing was noted can be deleted, with what it had sent to savings.
 - Envelopes are offered again on payday, checked. Unchecked, an envelope skips a month.
 
 ### What is left

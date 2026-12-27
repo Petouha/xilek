@@ -50,10 +50,23 @@ fun Budget.putMovement(movement: Movement): Budget {
 
 fun Budget.deleteMovement(id: Long): Budget = editMonth { month -> month.copy(movements = month.movements.filter { it.id != id }) }
 
-/** What was noted in the month in progress, besides the habits counted on payday. */
-fun Budget.notedThisMonth(): List<Movement> = month?.let { m ->
-    m.movements.filterNot { it.date == m.paidOn && it.categoryId != null && it.line != null && habit(it.categoryId, it.line) != null }
-}.orEmpty()
+/** What the user noted in [month], besides what the app counts by itself on the two paydays. */
+private fun Budget.notedIn(month: Month): List<Movement> = month.movements.filterNot {
+    it.isLeftover() || (it.date == month.paidOn && it.categoryId != null && it.line != null && habit(it.categoryId, it.line) != null)
+}
+
+fun Budget.notedThisMonth(): List<Movement> = month?.let(::notedIn).orEmpty()
+
+/** A closed month where nothing was noted: most likely an "I got paid" touched by mistake. */
+fun Budget.canDelete(closed: Month): Boolean = notedIn(closed).isEmpty()
+
+/** Removes closed month number [at], and what it had sent to savings with it. */
+fun Budget.deleteClosedMonth(at: Int): Budget {
+    val closed = closedMonths.getOrNull(at) ?: return this
+    if (!canDelete(closed)) return this
+    // The last payday can no longer be undone: the month it would bring back is this one.
+    return copy(closedMonths = closedMonths.filterIndexed { i, _ -> i != at }, lastPayday = lastPayday.takeIf { at < closedMonths.lastIndex })
+}
 
 /** The month as it began: the habits stay counted, what was noted since goes. Lines and envelopes do not change. */
 fun Budget.clearMonth(): Budget {

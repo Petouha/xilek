@@ -22,12 +22,15 @@ import com.petouha.xilek.R
 import com.petouha.xilek.budget.Category
 import com.petouha.xilek.budget.Month
 import com.petouha.xilek.budget.SAVINGS_ID
+import com.petouha.xilek.budget.canDelete
 import com.petouha.xilek.budget.category
 import com.petouha.xilek.budget.consumed
+import com.petouha.xilek.budget.deleteClosedMonth
 import com.petouha.xilek.budget.endOf
 import com.petouha.xilek.budget.gapFromUsual
 import com.petouha.xilek.budget.overspent
 import com.petouha.xilek.budget.received
+import com.petouha.xilek.budget.savedInMonth
 import com.petouha.xilek.budget.shortName
 import com.petouha.xilek.budget.spentByLine
 import com.petouha.xilek.budget.spentIn
@@ -70,7 +73,22 @@ fun HistoryPage(shell: Shell) {
     val end = shell.budget.endOf(at)
     GroupLabel(stringResource(R.string.period, month.name, month.paidOn.spoken(), end.spokenWithYear(unless = shell.today.year)))
     if (category == null) Categories(shell, months, at) else Lines(month, category)
-    DiodeButton(stringResource(R.string.see_movements), { shell.go(Route(Place.PastMovements)) }, Modifier.fillMaxWidth(), Emphasis.Quiet)
+    if (month.movements.isNotEmpty()) {
+        DiodeButton(stringResource(R.string.see_movements), { shell.go(Route(Place.PastMovements)) }, Modifier.fillMaxWidth(), Emphasis.Quiet)
+    }
+    if (shell.budget.canDelete(month)) {
+        val saved = month.savedInMonth
+        DiodeText(
+            if (saved > 0) stringResource(R.string.empty_month_saved, Money.format(saved)) else stringResource(R.string.empty_month),
+            Diode.type.support,
+            color = Diode.colors.textMuted,
+        )
+        DiodeDangerButton(
+            stringResource(R.string.delete_month),
+            { shell.change(shell.text(R.string.month_deleted, month.name)) { it.deleteClosedMonth(at) } },
+            Modifier.fillMaxWidth(),
+        )
+    }
 }
 
 @Composable

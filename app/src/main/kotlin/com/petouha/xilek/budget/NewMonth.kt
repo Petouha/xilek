@@ -5,6 +5,7 @@ package com.petouha.xilek.budget
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.TextStyle
+import java.time.temporal.ChronoUnit
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
 
@@ -12,6 +13,16 @@ private const val NEXT_MONTH_FROM_DAY = 15
 private const val USUAL_PAY_DAY = 27
 
 internal val leftoverNote = Word("Left from the month", "Reste du mois")
+
+/** What the app itself moved to savings when the month closed. */
+internal fun Movement.isLeftover(): Boolean = categoryId == SAVINGS_ID && line == null && leftoverNote.means(note)
+
+// Paydays are weeks apart: sooner, it is more likely a touch by mistake.
+private const val SOON_DAYS = 14L
+
+/** How many days ago the month in progress began, or null when another payday is no surprise. */
+fun Month.beganJustBefore(paidOn: LocalDate): Int? =
+    ChronoUnit.DAYS.between(this.paidOn, paidOn).takeIf { it < SOON_DAYS }?.coerceAtLeast(0)?.toInt()
 
 @Serializable
 data class HabitChoice(val habit: Habit, val kept: Boolean = true)

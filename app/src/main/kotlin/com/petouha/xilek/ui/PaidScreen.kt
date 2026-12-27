@@ -42,6 +42,7 @@ import com.petouha.xilek.budget.HabitChoice
 import com.petouha.xilek.budget.Language
 import com.petouha.xilek.budget.Month
 import com.petouha.xilek.budget.NewMonth
+import com.petouha.xilek.budget.beganJustBefore
 import com.petouha.xilek.budget.isIn
 import com.petouha.xilek.budget.leftInEnvelopes
 import com.petouha.xilek.budget.notedSince
@@ -104,6 +105,13 @@ fun PaidScreen(
             }
         }
         BackHeader(stringResource(R.string.paid), onBack)
+        budget.month?.let { month ->
+            val days = month.beganJustBefore(new.paidOn) ?: return@let
+            DiodeText(
+                if (days == 0) stringResource(R.string.began_same_day, month.name) else pluralStringResource(R.plurals.began_days_before, days, month.name, days),
+                color = Diode.colors.signalText,
+            )
+        }
         Column(
             Modifier.clickable(role = Role.Button) { open(payTitle, new.pay) { new = new.copy(pay = it) } }.padding(vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
