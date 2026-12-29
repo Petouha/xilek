@@ -90,7 +90,7 @@ private fun stepOf(sheet: Sheet?): String = when (sheet) {
     is MoveSheet -> "move ${sheet.step}"
     is LineSheet -> "line ${sheet.changingAmount} ${sheet.changingEnvelope}"
     is NameSheet -> "name"
-    is SortSheet -> "sort ${sheet.categoryId != null}"
+    is SortSheet -> "sort ${depthOf(sheet)}"
     null -> ""
 }
 
@@ -101,7 +101,7 @@ private fun depthOf(sheet: Sheet?): Int = when (sheet) {
         else -> sheet.step.ordinal
     }
     is LineSheet -> if (sheet.changingAmount || sheet.changingEnvelope) 1 else 0
-    is SortSheet -> if (sheet.categoryId != null) 1 else 0
+    is SortSheet -> if (sheet.typed != null) 0 else if (sheet.categoryId == null) 1 else 2
     else -> 0
 }
 
@@ -138,6 +138,7 @@ private fun stepBack(shell: Shell, sheet: Sheet?): (() -> Unit)? {
     val previous = when {
         sheet is LineSheet && (sheet.changingAmount || sheet.changingEnvelope) -> sheet.copy(changingAmount = false, changingEnvelope = false)
         sheet is SortSheet && sheet.categoryId != null -> sheet.copy(categoryId = null, newLine = null)
+        sheet is SortSheet && sheet.typed == null && sheet.payment.foreign != null -> sheet.copy(typed = typedFrom(sheet.payment.cents))
         sheet !is MoveSheet -> null
         sheet.step == MoveStep.Category -> sheet.copy(step = if (sheet.id != null) MoveStep.Details else MoveStep.Amount)
         sheet.step == MoveStep.Details && sheet.id == null ->
@@ -313,7 +314,7 @@ private fun commit(shell: Shell, sheet: MoveSheet) {
         val old = it.month?.movements?.find { m -> m.id == sheet.id }
         // The time is only known for what is noted on the day itself. Moved to another day, it would be wrong.
         val time = if (old == null) LocalTime.now().truncatedTo(ChronoUnit.MINUTES).takeIf { sheet.date == shell.today } else old.time.takeIf { sheet.date == old.date }
-        it.putMovement(Movement(sheet.id ?: it.nextMovementId(), sheet.kind, sheet.cents, sheet.date, sheet.categoryId, line, sheet.note, time))
+        it.putMovement(Movement(sheet.id ?: it.nextMovementId(), sheet.kind, sheet.cents, sheet.date, sheet.categoryId, line, sheet.note, time, old?.foreign))
     }
 }
 

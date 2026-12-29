@@ -10,7 +10,7 @@ class ToSortTest {
     private val payday = LocalDate.of(2026, 12, 27)
     private val noon = LocalTime.of(12, 41)
     private val start = startingBudget(Language.French).let { it.startMonth(it.proposeMonth(payday, Language.French).copy(pay = 200_000), Language.French) }
-    private val paid = start.notePayment(3_240, "Carrefour", payday.plusDays(2), noon)
+    private val paid = start.notePayment(Price(3_240, Currency.Euro), "Carrefour", payday.plusDays(2), noon)
 
     private fun Budget.left() = checkNotNull(month).totals(categories).left
 
@@ -43,18 +43,28 @@ class ToSortTest {
 
     @Test fun `before the first month, there is nowhere to note a payment`() {
         val empty = startingBudget(Language.French)
-        assertEquals(empty, empty.notePayment(3_240, "Carrefour", payday, noon))
+        assertEquals(empty, empty.notePayment(Price(3_240, Currency.Euro), "Carrefour", payday, noon))
     }
 
     @Test fun `undoing keeps the payment that arrived in between`() {
         val id = checkNotNull(paid.month).toSort.single().id
         for (after in listOf(paid.sortPayment(id, "quotidien", null), paid.deleteMovement(id))) {
             // Deleting frees the highest number: the new payment takes it, and must not replace the one that comes back.
-            val now = after.notePayment(500, "Café", payday.plusDays(2), noon)
+            val now = after.notePayment(Price(500, Currency.Euro), "Café", payday.plusDays(2), noon)
             val undone = paid.withArrivals(after, now)
             assertEquals(setOf("Carrefour", "Café"), undone.month?.toSort?.map { it.note }?.toSet())
             assertEquals(paid.left() - 500, undone.left())
         }
         assertEquals(paid, paid.withArrivals(paid.deleteMovement(id), paid.deleteMovement(id)))
+    }
+
+    @Test fun `paid in pounds, it counts once its amount in euros is known`() {
+        val abroad = start.notePayment(Price(1_140, Currency.Pound), "London Books", payday, noon)
+        val payment = checkNotNull(abroad.month).toSort.single()
+        assertTrue(payment.needsEuros)
+        assertEquals(start.left(), abroad.left())
+        val sorted = abroad.sortPayment(payment.id, "loisirs", "Shopping", 1_325)
+        assertEquals(start.left() - 1_325, sorted.left())
+        assertEquals(Price(1_140, Currency.Pound), sorted.month?.movements?.last()?.foreign)
     }
 }

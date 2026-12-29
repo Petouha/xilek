@@ -22,6 +22,7 @@ import com.petouha.xilek.budget.MovementKind
 import com.petouha.xilek.budget.category
 import com.petouha.xilek.budget.habit
 import com.petouha.xilek.budget.isToSort
+import com.petouha.xilek.budget.needsEuros
 import com.petouha.xilek.budget.spentOn
 import com.petouha.xilek.budget.withArrivals
 import com.petouha.xilek.storage.BudgetStore
@@ -86,6 +87,8 @@ data class NameSheet(val categoryId: String?, val name: String = "") : Sheet
 @Serializable
 data class SortSheet(
     val payment: Movement,
+    /** The amount in euros being typed, for a payment in another currency. Null once it is known. */
+    val typed: String? = null,
     val categoryId: String? = null,
     /** Null as long as the new line field is closed. */
     val newLine: String? = null,
@@ -189,7 +192,7 @@ class Shell(
     fun add() = show(MoveSheet(today, categoryId = route.categoryId, fixed = route.categoryId != null))
 
     fun edit(m: Movement) = show(
-        if (m.isToSort) SortSheet(m) else MoveSheet(m.date, MoveStep.Details, m.kind, typedFrom(m.cents), m.categoryId, m.line, note = m.note, id = m.id, fixed = true),
+        if (m.isToSort) SortSheet(m, typed = "".takeIf { m.needsEuros }) else MoveSheet(m.date, MoveStep.Details, m.kind, typedFrom(m.cents), m.categoryId, m.line, note = m.note, id = m.id, fixed = true),
     )
 
     fun openLine(categoryId: String, line: String) {

@@ -37,7 +37,7 @@ Shops and amounts are made up.
 | Online payment to confirm | `Vérifiez un paiement` | `… paiement par carte en ligne de €12.50 à BOUT. …` | nothing: the payment has its own |
 | Money received | `Vous avez reçu 300 €` | `Paiement reçu de Camille. …` | nothing |
 | Low balance | `Solde inférieur à €30 👀` | `Si vous le pouvez, rechargez…` | nothing |
-| Refused payment, refund, money sent, other currency | | **not seen yet** | not understood |
+| Refused payment, refund, money sent | | **not seen yet** | not understood |
 
 In English, not seen on our phones, but in the tests of three other apps ([1], [2], [3]), which agree with each other and with
 the French ones: `You spent €11.40` then `EUR balance: €264.24`, with the shop as the title. `You paid €5 at …` is a guess. Ignored:
@@ -46,6 +46,9 @@ the French ones: `You spent €11.40` then `EUR balance: €264.24`, with the sh
 [1]: https://github.com/Khalifa996/Kitty
 [2]: https://github.com/fanis/expense-notification
 [3]: https://github.com/teppe21/Finances_Android
+
+Euros, dollars and pounds are read. Other currencies, and other dollars such as `CA$`, are not understood. **No payment in another
+currency has been seen in French**: `11,40 £GB` and `11,40 $US` are how French usually writes them.
 
 The space before `€` does not break (U+00A0). Android's history only keeps a day: read a new sentence
 the day it arrives.

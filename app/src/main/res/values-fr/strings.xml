@@ -266,6 +266,9 @@
         <item quantity="other">%1$s ne comptent plus</item>
     </plurals>
     <string name="sorted">%1$s : %2$s</string>
+    <string name="without_euros">%1$d sans montant en euros</string>
+    <string name="how_much_in_euros">Tu as payé %1$s. Combien en euros ? Revolut te le montre.</string>
+    <string name="foreign_not_counted">%1$s ne comptera pas</string>
     <string name="never_sorted">Non classé</string>
 
     <!-- Reading Revolut payments -->

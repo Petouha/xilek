@@ -3,11 +3,13 @@ package com.petouha.xilek.storage
 import com.petouha.xilek.budget.Language.French
 import com.petouha.xilek.budget.Budget
 import com.petouha.xilek.budget.Category
+import com.petouha.xilek.budget.Currency
 import com.petouha.xilek.budget.Envelope
 import com.petouha.xilek.budget.Habit
 import com.petouha.xilek.budget.Month
 import com.petouha.xilek.budget.Movement
 import com.petouha.xilek.budget.MovementKind
+import com.petouha.xilek.budget.Price
 import com.petouha.xilek.budget.notePayment
 import com.petouha.xilek.budget.proposeMonth
 import com.petouha.xilek.budget.putMovement
@@ -28,8 +30,9 @@ class BudgetJsonTest {
         val second = first.startMonth(first.proposeMonth(LocalDate.of(2027, 1, 28), French), French)
         val envelopes = first.setEnvelope("loisirs", 7_000, "Shopping").copy(pausedEnvelopes = listOf(Envelope("quotidien", null, 40_000)))
         val deposit = first.putMovement(Movement(first.nextMovementId(), MovementKind.Deposit, 200_000, payday, note = "Livret"))
-        val payment = first.notePayment(3_240, "Carrefour", payday, LocalTime.of(12, 41))
-        for (budget in listOf(startingBudget(French), first, second, envelopes, deposit, payment)) assertEquals(budget, BudgetJson.decode(BudgetJson.encode(budget)))
+        val payment = first.notePayment(Price(3_240, Currency.Euro), "Carrefour", payday, LocalTime.of(12, 41))
+        val abroad = first.notePayment(Price(1_140, Currency.Pound), "London Books", payday, LocalTime.of(10, 20))
+        for (budget in listOf(startingBudget(French), first, second, envelopes, deposit, payment, abroad)) assertEquals(budget, BudgetJson.decode(BudgetJson.encode(budget)))
     }
 
     /**

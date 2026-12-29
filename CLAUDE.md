@@ -70,6 +70,8 @@ start of a session, keep it up to date, never commit it.
   every other app unread. Only payments are noted, never money received.
 - A payment lowers what is left as soon as it arrives. The month shows how many are "to sort", and the user picks
   the category and the line **by hand**: a shop does not say what was bought there.
+- Paid in dollars or in pounds, it counts for nothing until the user types its amount in euros: the app is offline and
+  knows no exchange rate. The month says how many are in that case.
 - "Do not count" removes a payment already noted, such as a subscription counted on payday.
 - The shop goes in the note. A movement shows its time, when it was noted on the day itself.
 - Undoing never loses a payment that arrived in between.

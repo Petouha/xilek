@@ -11,14 +11,20 @@ val Movement.isToSort: Boolean get() = kind == MovementKind.Expense && categoryI
 
 val Month.toSort: List<Movement> get() = movements.filter { it.isToSort }.latestFirst()
 
-/** The shop goes in the note, where it stays once the payment is sorted. */
-fun Budget.notePayment(cents: Long, shop: String, date: LocalDate, time: LocalTime): Budget =
-    if (month == null) this else putMovement(Movement(nextMovementId(), MovementKind.Expense, cents, date, note = shop, time = time))
+/** Paid in another currency, and counted for nothing yet: the app stays offline, and knows no exchange rate. */
+val Movement.needsEuros: Boolean get() = foreign != null && cents == 0L
 
-/** Puts payment [id] in a category, and in a line if there is one. It keeps its date, its time and its shop. */
-fun Budget.sortPayment(id: Long, categoryId: String, line: String?): Budget {
+/** The shop goes in the note, where it stays once the payment is sorted. */
+fun Budget.notePayment(price: Price, shop: String, date: LocalDate, time: LocalTime): Budget {
+    if (month == null) return this
+    val foreign = price.takeIf { it.currency != Currency.Euro }
+    return putMovement(Movement(nextMovementId(), MovementKind.Expense, if (foreign == null) price.cents else 0, date, note = shop, time = time, foreign = foreign))
+}
+
+/** Puts payment [id] in a category, and in a line if there is one. [cents]: its amount in euros. It keeps its date, its time and its shop. */
+fun Budget.sortPayment(id: Long, categoryId: String, line: String?, cents: Long? = null): Budget {
     val payment = month?.movements?.find { it.id == id } ?: return this
-    return putMovement(payment.copy(categoryId = categoryId, line = line))
+    return putMovement(payment.copy(categoryId = categoryId, line = line, cents = cents ?: payment.cents))
 }
 
 /**

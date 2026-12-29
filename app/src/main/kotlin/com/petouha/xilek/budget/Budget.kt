@@ -17,6 +17,12 @@ const val SAVINGS_ID = "economies"
 @Serializable
 enum class MovementKind { Expense, Income, Withdrawal, Deposit }
 
+enum class Currency(val symbol: String) { Euro("€"), Dollar("$"), Pound("£") }
+
+/** What a shop asked for, in its own currency. */
+@Serializable
+data class Price(val cents: Long, val currency: Currency)
+
 @Serializable
 data class Movement(
     val id: Long,
@@ -29,6 +35,8 @@ data class Movement(
     val note: String = "",
     /** Null when nobody knows: a habit counted on payday, or an expense noted on another day. */
     val time: LocalTime? = null,
+    /** What was paid in another currency. [cents] is in euros, or zero as long as nobody has said how much that is. */
+    val foreign: Price? = null,
 )
 
 @Serializable

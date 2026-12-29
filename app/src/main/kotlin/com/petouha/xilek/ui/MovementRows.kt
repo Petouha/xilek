@@ -11,7 +11,10 @@ import com.petouha.xilek.budget.Movement
 import com.petouha.xilek.budget.MovementKind
 import com.petouha.xilek.budget.category
 import com.petouha.xilek.budget.isToSort
+import com.petouha.xilek.budget.Language
+import com.petouha.xilek.budget.Price
 import com.petouha.xilek.budget.latestFirst
+import com.petouha.xilek.budget.needsEuros
 import java.time.LocalDate
 
 /** The dot pictogram of a category. */
@@ -34,6 +37,10 @@ fun Shell.nameOf(m: Movement): String = when (m.kind) {
 /** The title of a row. A payment still to sort is known by its shop. */
 fun Shell.titleOf(m: Movement): String = m.line ?: m.note.takeIf { m.isToSort && it.isNotEmpty() } ?: nameOf(m)
 
+/** An amount in another currency, written the way the app writes euros. */
+fun Price.spoken(): String =
+    if (AppLanguage.current == Language.French) "${Money.digits(cents)}\u00A0${currency.symbol}" else currency.symbol + Money.digits(cents)
+
 fun Shell.dayOf(date: LocalDate): String = when (date) {
     today -> text(R.string.today)
     today.minusDays(1) -> text(R.string.yesterday)
@@ -48,10 +55,11 @@ fun MovementRow(shell: Shell, m: Movement, withCategory: Boolean = true, editabl
         m.time?.spoken(),
         shell.nameOf(m).takeIf { withCategory && it != title },
         m.note.takeIf { it.isNotEmpty() && it != title },
+        m.foreign?.takeIf { !m.needsEuros }?.spoken(),
     ).joinToString(", ")
     // A "+" is money the month gains.
     val gained = m.kind == MovementKind.Income || m.kind == MovementKind.Withdrawal
-    ValueRow(title, (if (gained) "+ " else "") + Money.format(m.cents), note, onClick = if (editable) ({ shell.edit(m) }) else null)
+    ValueRow(title, m.foreign?.takeIf { m.needsEuros }?.spoken() ?: ((if (gained) "+ " else "") + Money.format(m.cents)), note, onClick = if (editable) ({ shell.edit(m) }) else null)
 }
 
 @Composable

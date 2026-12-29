@@ -2,6 +2,8 @@ package com.petouha.xilek.bank
 
 import com.petouha.xilek.bank.BankMessage.NotUnderstood
 import com.petouha.xilek.bank.BankMessage.Payment
+import com.petouha.xilek.budget.Currency
+import com.petouha.xilek.budget.Price
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -11,36 +13,37 @@ import org.junit.Test
  * tests of other apps. The amounts and the names are made up.
  */
 class RevolutNotificationTest {
+    private fun euros(cents: Long, shop: String) = Payment(Price(cents, Currency.Euro), shop)
     private fun read(text: String, title: String = "") = readNotification(REVOLUT, title, text)
 
     @Test fun `a payment gives its amount and its merchant`() {
-        assertEquals(Payment(5_000, "Carrefour"), read("💳 Vous avez payé 50\u00A0€ à Carrefour"))
-        assertEquals(Payment(1_250, "Le Petit Café"), read("💳 Vous avez payé 12,50\u00A0€ à Le Petit Café"))
+        assertEquals(euros(5_000, "Carrefour"), read("💳 Vous avez payé 50\u00A0€ à Carrefour"))
+        assertEquals(euros(1_250, "Le Petit Café"), read("💳 Vous avez payé 12,50\u00A0€ à Le Petit Café"))
     }
 
     @Test fun `thousands can be separated by any space`() {
         for (space in listOf(" ", "\u00A0", "\u202F", "")) {
-            assertEquals(Payment(123_450, "Agence"), read("💳 Vous avez payé 1${space}234,50\u00A0€ à Agence"))
+            assertEquals(euros(123_450, "Agence"), read("💳 Vous avez payé 1${space}234,50\u00A0€ à Agence"))
         }
     }
 
     @Test fun `the balance that follows is not an expense`() {
-        assertEquals(Payment(5_000, "Carrefour"), read("💳 Vous avez payé 50\u00A0€ à Carrefour\n⚠️ Solde EUR\u00A0: 3,20\u00A0€"))
+        assertEquals(euros(5_000, "Carrefour"), read("💳 Vous avez payé 50\u00A0€ à Carrefour\n⚠️ Solde EUR\u00A0: 3,20\u00A0€"))
     }
 
     @Test fun `a merchant can have a digit or an à in its name`() {
-        assertEquals(Payment(900, "Pizza à 2 pas"), read("💳 Vous avez payé 9\u00A0€ à Pizza à 2 pas"))
+        assertEquals(euros(900, "Pizza à 2 pas"), read("💳 Vous avez payé 9\u00A0€ à Pizza à 2 pas"))
     }
 
     @Test fun `an unknown sentence with an amount is shown, not counted`() {
-        for (text in listOf("Paiement refusé : 12\u00A0€ chez Carrefour", "Camille vous a envoyé 20\u00A0€", "Vous avez payé 30\u00A0$ à Diner", "Solde EUR\u00A0: 3,20\u00A0€")) {
+        for (text in listOf("Paiement refusé : 12\u00A0€ chez Carrefour", "Camille vous a envoyé 20\u00A0€", "Solde EUR\u00A0: 3,20\u00A0€")) {
             assertEquals(NotUnderstood(text), read(text))
         }
     }
 
     @Test fun `when the sentence does not name the shop, the title does`() {
-        assertEquals(Payment(2_400, "Studio Photo"), read("🛍 Vous avez dépensé 24\u00A0€\nSolde EUR\u00A0: 412,10\u00A0€", "Studio Photo"))
-        assertEquals(Payment(1_250, "Boutique"), read("🌍️️ Vous avez payé 12,50\u00A0€ à Boutique\n⚠️\u00A0Solde EUR\u00A0: 3,20\u00A0€", "Boutique"))
+        assertEquals(euros(2_400, "Studio Photo"), read("🛍 Vous avez dépensé 24\u00A0€\nSolde EUR\u00A0: 412,10\u00A0€", "Studio Photo"))
+        assertEquals(euros(1_250, "Boutique"), read("🌍️️ Vous avez payé 12,50\u00A0€ à Boutique\n⚠️\u00A0Solde EUR\u00A0: 3,20\u00A0€", "Boutique"))
     }
 
     @Test fun `what is not an expense is ignored, even with an amount`() {
@@ -50,16 +53,27 @@ class RevolutNotificationTest {
     }
 
     @Test fun `Revolut in English is read too`() {
-        assertEquals(Payment(1_140, "Corner Café"), read("🍽️ You spent €11.40\nEUR balance: €264.24", "Corner Café"))
-        assertEquals(Payment(123_456, "Agency"), read("You spent €1,234.56", "Agency"))
-        assertEquals(Payment(500, "Corner Café"), read("You paid €5 at Corner Café"))
+        assertEquals(euros(1_140, "Corner Café"), read("🍽️ You spent €11.40\nEUR balance: €264.24", "Corner Café"))
+        assertEquals(euros(123_456, "Agency"), read("You spent €1,234.56", "Agency"))
+        assertEquals(euros(500, "Corner Café"), read("You paid €5 at Corner Café"))
         assertNull(read("You're making an online card payment of €57 to Bowling. Tap to verify", "Verify a payment"))
         assertNull(read("Payment received from Camille. Tap for details", "You received €300"))
         assertNull(read("If you can, top up now so your next transaction is covered", "Balance is below €20"))
     }
 
-    @Test fun `another currency is never taken for euros`() {
-        for (text in listOf("You spent £11.40\nGBP balance: £264.24", "You spent \$5", "You spent HUF804", "Vous avez dépensé 11,40\u00A0£")) {
+    @Test fun `pounds and dollars keep their currency`() {
+        val pounds = Payment(Price(1_140, Currency.Pound), "Shop")
+        for (text in listOf("You spent £11.40\nGBP balance: £264.24", "You spent GBP 11.40", "Vous avez dépensé 11,40\u00A0£", "Vous avez dépensé 11,40\u00A0£GB\nSolde EUR\u00A0: 3,20\u00A0€")) {
+            assertEquals(pounds, read(text, "Shop"))
+        }
+        val dollars = Payment(Price(123_456, Currency.Dollar), "Shop")
+        for (text in listOf("You spent \$1,234.56", "You paid US\$1,234.56 at Shop", "Vous avez payé 1\u202F234,56\u00A0\$US à Shop", "Vous avez payé 1\u202F234,56\u00A0\$ à Shop")) {
+            assertEquals(dollars, read(text, "Shop"))
+        }
+    }
+
+    @Test fun `any other currency is not taken for one of the three`() {
+        for (text in listOf("You spent HUF804", "You spent CA\$5", "You spent A\$5", "Vous avez dépensé 5\u00A0\$CA", "Vous avez dépensé 5\u00A0CHF")) {
             assertEquals(NotUnderstood("Shop\n$text"), read(text, "Shop"))
         }
     }

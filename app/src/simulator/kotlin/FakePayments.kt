@@ -24,6 +24,7 @@ private val notifications = listOf(
     Notification(1, "18:32", "Pharmacie du Centre", "💳 Vous avez payé 11,25\u00A0€ à Pharmacie du Centre"),
     Notification(1, "21:07", "Amazon", "🌍️️ Vous avez payé 47,90\u00A0€ à Amazon"),
     Notification(0, "08:52", "Le Petit Café", "💳 Vous avez payé 5\u00A0€ à Le Petit Café"),
+    Notification(0, "10:20", "London Books", "🛍 Vous avez dépensé 11,40\u00A0£GB"),
     Notification(0, "12:41", "Carrefour", "💳 Vous avez payé 32,40\u00A0€ à Carrefour\n⚠️\u00A0Solde EUR\u00A0: 3,20\u00A0€"),
     Notification(1, "21:06", "Vérifiez un paiement", "Vous êtes en train d’effectuer un paiement par carte en ligne de €47.90 à AMZN. Appuyez ici pour le vérifier."),
     Notification(0, "09:55", "Vous avez reçu 300\u00A0€", "Paiement reçu de Camille. Appuyez pour en savoir plus"),
@@ -40,7 +41,7 @@ internal fun writeFakePayments(data: File) {
         .copy(pay = 200_000, habits = listOf(HabitChoice(Habit("charges", "Loyer", 60_000)), HabitChoice(Habit("charges", "Forfait mobile", 1_200))))
     val budget = notifications.fold(empty.startMonth(month, Language.French)) { budget: Budget, n ->
         when (val message = readNotification(REVOLUT, n.title, n.text)) {
-            is BankMessage.Payment -> budget.notePayment(message.cents, message.merchant, today.minusDays(n.daysAgo), LocalTime.parse(n.time))
+            is BankMessage.Payment -> budget.notePayment(message.amount, message.merchant, today.minusDays(n.daysAgo), LocalTime.parse(n.time))
             else -> budget
         }
     }

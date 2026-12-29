@@ -54,7 +54,7 @@ object Revolut {
         if (handled.holds(new)) return
         val at = Instant.ofEpochMilli(posted.postTime).atZone(ZoneId.systemDefault())
         (context.applicationContext as XilekApp).store.update {
-            it.notePayment(payment.cents, payment.merchant, at.toLocalDate(), at.toLocalTime().truncatedTo(ChronoUnit.MINUTES))
+            it.notePayment(payment.amount, payment.merchant, at.toLocalDate(), at.toLocalTime().truncatedTo(ChronoUnit.MINUTES))
         }
         preferences(context).edit().putString(HANDLED, handled.with(new).encoded()).apply()
     }
