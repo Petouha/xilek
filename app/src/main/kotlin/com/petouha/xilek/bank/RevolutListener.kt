@@ -30,8 +30,13 @@ object Revolut {
         if (on) edit.putLong(SINCE, System.currentTimeMillis()) else edit.remove(SINCE).remove(HANDLED)
         edit.apply()
         // Off, the app no longer receives anything, even if Android still allows it.
-        if (on && allowed(context)) NotificationListenerService.requestRebind(component(context))
+        connect(context)
         if (!on) RevolutListener.connected?.requestUnbind()
+    }
+
+    /** Android can stop calling the app, and does not always start again by itself. */
+    fun connect(context: Context) {
+        if (isOn(context) && allowed(context) && RevolutListener.connected == null) NotificationListenerService.requestRebind(component(context))
     }
 
     /** Only Android's own screen can change this. */
@@ -44,19 +49,25 @@ object Revolut {
         if (posted.packageName != REVOLUT) return
         val since = since(context) ?: return
         if (posted.postTime < since) return
+        // The header of a group can repeat what one of its notifications says.
+        if (posted.notification.flags and Notification.FLAG_GROUP_SUMMARY != 0) return
         val extras = posted.notification.extras
         val text = extras.getCharSequence(Notification.EXTRA_TEXT) ?: extras.getCharSequence(Notification.EXTRA_BIG_TEXT) ?: return
         val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty()
         val payment = readNotification(posted.packageName, title, text.toString()) as? BankMessage.Payment ?: return
 
+        val store = (context.applicationContext as XilekApp).store
+        // Nowhere to note it: it is read again once a month is under way, if it is still on the phone.
+        if (store.budget.month == null) return
         val handled = decodeHandled(preferences(context).getString(HANDLED, "").orEmpty())
         val new = Handled(posted.key.hashCode(), posted.postTime)
         if (handled.holds(new)) return
         val at = Instant.ofEpochMilli(posted.postTime).atZone(ZoneId.systemDefault())
-        (context.applicationContext as XilekApp).store.update {
+        store.update {
             it.notePayment(payment.amount, payment.merchant, at.toLocalDate(), at.toLocalTime().truncatedTo(ChronoUnit.MINUTES))
         }
-        preferences(context).edit().putString(HANDLED, handled.with(new).encoded()).apply()
+        // Written at once: killed in between, the app would count the payment again.
+        preferences(context).edit().putString(HANDLED, handled.with(new).encoded()).commit()
     }
 }
 
@@ -71,6 +82,7 @@ class RevolutListener : NotificationListenerService() {
 
     override fun onListenerDisconnected() {
         connected = null
+        Revolut.connect(this)
     }
 
     override fun onNotificationPosted(posted: StatusBarNotification) = Revolut.read(this, posted)

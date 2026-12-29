@@ -28,6 +28,7 @@ import com.petouha.diode.DiodeMotion
 import com.petouha.diode.DiodeText
 import com.petouha.diode.DiodeTheme
 import com.petouha.diode.Emphasis
+import com.petouha.xilek.bank.Revolut
 import com.petouha.xilek.budget.Budget
 import com.petouha.xilek.budget.Language
 import com.petouha.xilek.budget.Month
@@ -85,6 +86,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         today = LocalDate.now()
+        Revolut.connect(this)
     }
 
     override fun onNewIntent(intent: Intent) {

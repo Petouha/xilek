@@ -39,13 +39,16 @@ Shops and amounts are made up.
 | Low balance | `Solde inférieur à €30 👀` | `Si vous le pouvez, rechargez…` | nothing |
 | Refused payment, refund, money sent | | **not seen yet** | not understood |
 
-In English, not seen on our phones, but in the tests of three other apps ([1], [2], [3]), which agree with each other and with
-the French ones: `You spent €11.40` then `EUR balance: €264.24`, with the shop as the title. `You paid €5 at …` is a guess. Ignored:
+In English, not seen on our phones, but in the tests of other apps ([1], [2], [3]), which agree with each other and with
+the French ones: `You spent €11.40` then `EUR balance: €264.24`, with the shop as the title. `🚌 Paid €4.55 at …` comes from [a fourth][4], and `Paid $5 (RON22) at …`
+from [a fifth][5]: when one of the two amounts is in euros, that one counts. `You paid €5 at …` is a guess. Ignored:
 `Verify a payment`, `You received €300`, `Balance is below €20`. The language is that of Revolut, not that of Xilek.
 
 [1]: https://github.com/Khalifa996/Kitty
 [2]: https://github.com/fanis/expense-notification
 [3]: https://github.com/teppe21/Finances_Android
+[4]: https://github.com/Synthetize/cashflow-android
+[5]: https://github.com/mirceanton/firefly-flutter
 
 Euros, dollars and pounds are read. Other currencies, and other dollars such as `CA$`, are not understood. **No payment in another
 currency has been seen in French**: `11,40 £GB` and `11,40 $US` are how French usually writes them.
@@ -56,6 +59,7 @@ the day it arrives.
 ## What is left to do
 
 - [ ] A trial on a real phone: the access, a real payment, a payment after a restart.
+- [ ] Cash withdrawals (`You withdrew €100`), money sent, and payments taken back (`Card payment reverted`): to decide.
 - [ ] A sentence that is not understood is dropped without a word: say so somewhere?
 - [ ] The missing sentences, and those of Revolut in English on a real phone.
 - [ ] On payday, offer to sort what is left before the month closes, to be decided.

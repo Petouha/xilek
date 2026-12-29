@@ -78,6 +78,30 @@ class RevolutNotificationTest {
         }
     }
 
+    @Test fun `the short English sentence is read too`() {
+        assertEquals(euros(455, "Gas Station"), read("🚌 Paid €4.55 at Gas Station\nEUR Balance: €1,234.56", "Gas Station"))
+    }
+
+    @Test fun `when both amounts are given, the euros count`() {
+        for (text in listOf("Paid \$5 (€4.60) at Shop", "You spent £4 (€4.60)", "Vous avez payé 5\u00A0\$US (4,60\u00A0€) à Shop", "You paid €4.60 (£4)")) {
+            assertEquals(euros(460, "Shop"), read(text, "Shop"))
+        }
+    }
+
+    @Test fun `each way of writing a number gives the right amount`() {
+        val written = mapOf("€12,50" to 1_250L, "€12.5" to 1_250L, "€1.234" to 123_400L, "€3.000,00" to 300_000L, "€1,234.56" to 123_456L, "€7" to 700L)
+        for ((amount, cents) in written) assertEquals(euros(cents, "Shop"), read("You spent $amount", "Shop"))
+        for (amount in listOf("€12.50", "12.50\u00A0€", "12,50\u00A0€")) assertEquals(euros(1_250, "Shop"), read("Vous avez payé $amount à Shop", "Shop"))
+    }
+
+    @Test fun `a summary, an odd number or nothing at all is not an expense`() {
+        for (text in listOf("Vous avez dépensé 450\u00A0€ ce mois-ci", "You've spent €450 this month", "You spent €50 less than last month", "You spent €12.3456", "You spent €0")) {
+            assertEquals(NotUnderstood("Shop\n$text"), read(text, "Shop"))
+        }
+        // Someone else's card, on a shared account.
+        assertEquals(NotUnderstood("Camille\nSpent €1 at Shop"), read("Spent €1 at Shop", "Camille"))
+    }
+
     @Test fun `an amount in an unknown title is shown too`() {
         assertEquals(NotUnderstood("Remboursement de 5\u00A0€\nBoutique"), read("Boutique", "Remboursement de 5\u00A0€"))
     }
