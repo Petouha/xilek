@@ -6,7 +6,10 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-/** The sentence and its spaces are Revolut's own, read on a phone. The amounts and the names are made up. */
+/**
+ * The French sentences and their spaces are Revolut's own, read on a phone. The English ones come from the
+ * tests of other apps. The amounts and the names are made up.
+ */
 class RevolutNotificationTest {
     private fun read(text: String, title: String = "") = readNotification(REVOLUT, title, text)
 
@@ -44,6 +47,21 @@ class RevolutNotificationTest {
         assertNull(read("Vous êtes en train d’effectuer un paiement par carte en ligne de €12.50 à BOUT. Appuyez ici pour le vérifier.", "Vérifiez un paiement"))
         assertNull(read("Paiement reçu de Camille. Appuyez pour en savoir plus", "Vous avez reçu 300\u00A0€"))
         assertNull(read("Si vous le pouvez, rechargez dès maintenant.", "Solde inférieur à €30\u00A0👀"))
+    }
+
+    @Test fun `Revolut in English is read too`() {
+        assertEquals(Payment(1_140, "Corner Café"), read("🍽️ You spent €11.40\nEUR balance: €264.24", "Corner Café"))
+        assertEquals(Payment(123_456, "Agency"), read("You spent €1,234.56", "Agency"))
+        assertEquals(Payment(500, "Corner Café"), read("You paid €5 at Corner Café"))
+        assertNull(read("You're making an online card payment of €57 to Bowling. Tap to verify", "Verify a payment"))
+        assertNull(read("Payment received from Camille. Tap for details", "You received €300"))
+        assertNull(read("If you can, top up now so your next transaction is covered", "Balance is below €20"))
+    }
+
+    @Test fun `another currency is never taken for euros`() {
+        for (text in listOf("You spent £11.40\nGBP balance: £264.24", "You spent \$5", "You spent HUF804", "Vous avez dépensé 11,40\u00A0£")) {
+            assertEquals(NotUnderstood("Shop\n$text"), read(text, "Shop"))
+        }
     }
 
     @Test fun `an amount in an unknown title is shown too`() {

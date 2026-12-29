@@ -39,6 +39,14 @@ Shops and amounts are made up.
 | Low balance | `Solde inférieur à €30 👀` | `Si vous le pouvez, rechargez…` | nothing |
 | Refused payment, refund, money sent, other currency | | **not seen yet** | not understood |
 
+In English, not seen on our phones, but in the tests of three other apps ([1], [2], [3]), which agree with each other and with
+the French ones: `You spent €11.40` then `EUR balance: €264.24`, with the shop as the title. `You paid €5 at …` is a guess. Ignored:
+`Verify a payment`, `You received €300`, `Balance is below €20`. The language is that of Revolut, not that of Xilek.
+
+[1]: https://github.com/Khalifa996/Kitty
+[2]: https://github.com/fanis/expense-notification
+[3]: https://github.com/teppe21/Finances_Android
+
 The space before `€` does not break (U+00A0). Android's history only keeps a day: read a new sentence
 the day it arrives.
 
@@ -46,7 +54,7 @@ the day it arrives.
 
 - [ ] A trial on a real phone: the access, a real payment, a payment after a restart.
 - [ ] A sentence that is not understood is dropped without a word: say so somewhere?
-- [ ] The missing sentences, and those of Revolut in English.
+- [ ] The missing sentences, and those of Revolut in English on a real phone.
 - [ ] On payday, offer to sort what is left before the month closes, to be decided.
 
 ## Traps
