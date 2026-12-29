@@ -266,9 +266,14 @@
         <item quantity="other">%1$s no longer counts</item>
     </plurals>
     <string name="sorted">%1$s: %2$s</string>
-    <string name="without_euros">%1$d without its amount in euros</string>
+    <string name="without_amount">%1$d without its amount</string>
     <string name="how_much_in_euros">You paid %1$s. How much is that in euros? Revolut shows it.</string>
-    <string name="foreign_not_counted">%1$s will not count</string>
+    <string name="how_much_said">“%1$s” If it is an expense, how much in euros?</string>
+    <plurals name="sort_before">
+        <item quantity="one">%1$d payment is not sorted. It can still be sorted afterwards, but no longer left out.</item>
+        <item quantity="other">%1$d payments are not sorted. They can still be sorted afterwards, but no longer left out.</item>
+    </plurals>
+    <string name="will_not_count">%1$s will not count</string>
     <string name="never_sorted">Not sorted</string>
 
     <!-- Reading Revolut payments -->

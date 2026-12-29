@@ -13,23 +13,22 @@ import androidx.compose.ui.unit.dp
 import com.petouha.diode.*
 import com.petouha.diode.money.*
 import com.petouha.xilek.R
-import com.petouha.xilek.budget.Month
 import com.petouha.xilek.budget.SAVINGS_ID
 import com.petouha.xilek.budget.category
 import com.petouha.xilek.budget.deleteMovement
-import com.petouha.xilek.budget.needsEuros
+import com.petouha.xilek.budget.needsAmount
 import com.petouha.xilek.budget.sortPayment
 import com.petouha.xilek.budget.toSort
 
 /** On the month screen, the way to the payments that have no category yet. Nothing when there are none. */
 @Composable
-fun ToSortCard(shell: Shell, month: Month) {
-    val waiting = month.toSort
+fun ToSortCard(shell: Shell) {
+    val waiting = shell.budget.toSort
     if (waiting.isEmpty()) return
     DiodeCard {
         val counted = waiting.sumOf { it.cents }.takeIf { it > 0 }?.let { shell.amountText(R.plurals.already_counted, it) }
         // Said here: until then, what is left is too high.
-        val abroad = waiting.count { it.needsEuros }.takeIf { it > 0 }?.let { stringResource(R.string.without_euros, it) }
+        val abroad = waiting.count { it.needsAmount }.takeIf { it > 0 }?.let { stringResource(R.string.without_amount, it) }
         ValueRow(stringResource(R.string.count_to_sort, waiting.size), "", listOfNotNull(counted, abroad).joinToString(", ")) {
             shell.go(Route(Place.ToSort))
         }
@@ -37,9 +36,9 @@ fun ToSortCard(shell: Shell, month: Month) {
 }
 
 @Composable
-fun ToSortPage(shell: Shell, month: Month) {
+fun ToSortPage(shell: Shell) {
     BackHeader(stringResource(R.string.to_sort), shell::back)
-    val waiting = month.toSort
+    val waiting = shell.budget.toSort
     if (waiting.isEmpty()) {
         DiodeText(stringResource(R.string.all_sorted), color = Diode.colors.textMuted)
         DiodeButton(stringResource(R.string.see_month), shell::goHome, Modifier.fillMaxWidth())
@@ -87,7 +86,7 @@ fun SortPayment(shell: Shell, sheet: SortSheet) {
     }
 }
 
-/** Revolut says what the shop asked for. What left the account in euros is in its app, and only the user can see it. */
+/** Only the user can tell: what left the account in euros is in the Revolut app. */
 @Composable
 private fun AmountInEuros(shell: Shell, sheet: SortSheet, typed: String) {
     val cents = Money.parse(typed) ?: 0
@@ -97,7 +96,8 @@ private fun AmountInEuros(shell: Shell, sheet: SortSheet, typed: String) {
         stringResource(R.string.next),
         { shell.show(sheet.copy(payment = sheet.payment.copy(cents = cents), typed = null)) },
         enabled = cents > 0,
-        hint = stringResource(R.string.how_much_in_euros, sheet.payment.foreign?.spoken().orEmpty()),
+        hint = sheet.payment.foreign?.let { stringResource(R.string.how_much_in_euros, it.spoken()) }
+            ?: stringResource(R.string.how_much_said, sheet.payment.said.orEmpty()),
     )
     DoNotCount(shell, sheet)
 }
@@ -105,7 +105,12 @@ private fun AmountInEuros(shell: Shell, sheet: SortSheet, typed: String) {
 @Composable
 private fun DoNotCount(shell: Shell, sheet: SortSheet) {
     val payment = sheet.payment
-    val foreign = payment.foreign
-    val done = if (foreign == null) shell.amountText(R.plurals.not_counted, payment.cents) else shell.text(R.string.foreign_not_counted, foreign.spoken())
+    // A closed month keeps its amounts: savings depend on them.
+    if (shell.budget.closedMonths.any { month -> month.movements.any { it.id == payment.id } }) return
+    val done = when {
+        payment.foreign != null -> shell.text(R.string.will_not_count, payment.foreign.spoken())
+        payment.said != null -> shell.text(R.string.will_not_count, shell.titleOf(payment))
+        else -> shell.amountText(R.plurals.not_counted, payment.cents)
+    }
     DiodeButton(stringResource(R.string.do_not_count), { shell.save(done) { it.deleteMovement(payment.id) } }, Modifier.fillMaxWidth(), Emphasis.Quiet)
 }

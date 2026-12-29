@@ -138,7 +138,7 @@ private fun stepBack(shell: Shell, sheet: Sheet?): (() -> Unit)? {
     val previous = when {
         sheet is LineSheet && (sheet.changingAmount || sheet.changingEnvelope) -> sheet.copy(changingAmount = false, changingEnvelope = false)
         sheet is SortSheet && sheet.categoryId != null -> sheet.copy(categoryId = null, newLine = null)
-        sheet is SortSheet && sheet.typed == null && sheet.payment.foreign != null -> sheet.copy(typed = typedFrom(sheet.payment.cents))
+        sheet is SortSheet && sheet.typed == null && (sheet.payment.foreign != null || sheet.payment.said != null) -> sheet.copy(typed = typedFrom(sheet.payment.cents))
         sheet !is MoveSheet -> null
         sheet.step == MoveStep.Category -> sheet.copy(step = if (sheet.id != null) MoveStep.Details else MoveStep.Amount)
         sheet.step == MoveStep.Details && sheet.id == null ->

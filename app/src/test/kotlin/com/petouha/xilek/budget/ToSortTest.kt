@@ -61,10 +61,39 @@ class ToSortTest {
     @Test fun `paid in pounds, it counts once its amount in euros is known`() {
         val abroad = start.notePayment(Price(1_140, Currency.Pound), "London Books", payday, noon)
         val payment = checkNotNull(abroad.month).toSort.single()
-        assertTrue(payment.needsEuros)
+        assertTrue(payment.needsAmount)
         assertEquals(start.left(), abroad.left())
         val sorted = abroad.sortPayment(payment.id, "loisirs", "Shopping", 1_325)
         assertEquals(start.left() - 1_325, sorted.left())
         assertEquals(Price(1_140, Currency.Pound), sorted.month?.movements?.last()?.foreign)
+    }
+
+    @Test fun `a payment can still be sorted once its month is closed, and savings do not move`() {
+        val next = paid.startMonth(paid.proposeMonth(payday.plusDays(31), Language.French), Language.French)
+        val sorted = next.sortPayment(next.toSort.single().id, "quotidien", "bricolage")
+        assertTrue(sorted.toSort.isEmpty())
+        assertEquals(next.savings, sorted.savings)
+        assertEquals(next.left(), sorted.left())
+        assertEquals(3_240, sorted.closedMonths.single().spentOn("quotidien", "bricolage"))
+        assertTrue("bricolage" in sorted.category("quotidien").lines)
+        // A line that exists keeps its own spelling.
+        assertEquals("Courses", next.sortPayment(next.toSort.single().id, "quotidien", "courses").closedMonths.single().movements.first { it.note == "Carrefour" }.line)
+    }
+
+    @Test fun `what could not be read counts once the user says how much`() {
+        val unread = start.noteUnread("Distributeur", "Retrait de 20 €", payday, noon)
+        val message = unread.toSort.single()
+        assertTrue(message.needsAmount)
+        assertEquals(start.left(), unread.left())
+        val sorted = unread.sortPayment(message.id, "quotidien", null, 2_000)
+        assertEquals(start.left() - 2_000, sorted.left())
+        assertEquals(null, checkNotNull(sorted.month).movements.last().said)
+    }
+
+    @Test fun `a payment without its amount follows into the new month`() {
+        val unread = paid.noteUnread("Distributeur", "Retrait de 20 €", payday, noon)
+        val next = unread.startMonth(unread.proposeMonth(payday.plusDays(31), Language.French), Language.French)
+        assertEquals(listOf("Distributeur"), next.month?.toSort?.map { it.note })
+        assertEquals(listOf("Carrefour"), next.closedMonths.single().toSort.map { it.note })
     }
 }

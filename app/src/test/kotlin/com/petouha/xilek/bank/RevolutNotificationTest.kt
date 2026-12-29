@@ -102,6 +102,15 @@ class RevolutNotificationTest {
         assertEquals(NotUnderstood("Camille\nSpent €1 at Shop"), read("Spent €1 at Shop", "Camille"))
     }
 
+    @Test fun `offers and money from a friend are ignored`() {
+        assertNull(read("Sent you €20. Tap to say thank you 💰", "Camille"))
+        assertNull(read("Get €50 for each eligible friend", "7 days left to earn"))
+        assertNull(read("Refer friends and get €50", "Invite friends, earn €50"))
+        assertNull(read("If you can, add money now", "EUR 30 needed"))
+        // A shop can have such a name.
+        assertEquals(euros(500, "Get Fresh"), read("You spent €5", "Get Fresh"))
+    }
+
     @Test fun `an amount in an unknown title is shown too`() {
         assertEquals(NotUnderstood("Remboursement de 5\u00A0€\nBoutique"), read("Boutique", "Remboursement de 5\u00A0€"))
     }

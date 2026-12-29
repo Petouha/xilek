@@ -158,7 +158,7 @@ private fun Pages(shell: Shell, month: Month, route: Route) = Frame(shell, route
         Place.Settings -> SettingsPage(shell, month)
         Place.History -> HistoryPage(shell)
         Place.PastMovements -> PastMovementsPage(shell)
-        Place.ToSort -> ToSortPage(shell, month)
+        Place.ToSort -> ToSortPage(shell)
     }
 }
 

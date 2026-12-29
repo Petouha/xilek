@@ -266,9 +266,14 @@
         <item quantity="other">%1$s ne comptent plus</item>
     </plurals>
     <string name="sorted">%1$s : %2$s</string>
-    <string name="without_euros">%1$d sans montant en euros</string>
+    <string name="without_amount">%1$d sans montant</string>
     <string name="how_much_in_euros">Tu as payé %1$s. Combien en euros ? Revolut te le montre.</string>
-    <string name="foreign_not_counted">%1$s ne comptera pas</string>
+    <string name="how_much_said">« %1$s » Si c\'est une dépense, combien en euros ?</string>
+    <plurals name="sort_before">
+        <item quantity="one">%1$d paiement n\'est pas classé. Tu pourras encore le classer après, mais plus l\'enlever du compte.</item>
+        <item quantity="other">%1$d paiements ne sont pas classés. Tu pourras encore les classer après, mais plus les enlever du compte.</item>
+    </plurals>
+    <string name="will_not_count">%1$s ne comptera pas</string>
     <string name="never_sorted">Non classé</string>
 
     <!-- Reading Revolut payments -->

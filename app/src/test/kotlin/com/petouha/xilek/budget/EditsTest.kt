@@ -207,4 +207,14 @@ class EditsTest {
         assertEquals(start.savings, cleared.savings)
         assertEquals(cleared, cleared.clearMonth())
     }
+
+    @Test fun `clearing a month after correcting its payday keeps the rent`() {
+        val day = LocalDate.of(2026, 12, 21)
+        val start = startingBudget(Language.French).copy(habits = listOf(Habit("charges", "Loyer", 60_000)))
+            .let { it.startMonth(it.proposeMonth(day, Language.French).copy(pay = 200_000), Language.French) }
+        val noted = start.putMovement(Movement(start.nextMovementId(), MovementKind.Expense, 1_000, day.plusDays(1), "loisirs"))
+        val cleared = noted.movePayday(day.minusDays(1)).clearMonth()
+        assertEquals(listOf(60_000L), cleared.month?.movements?.map { it.cents })
+        assertEquals(day.minusDays(1), cleared.month?.paidOn)
+    }
 }

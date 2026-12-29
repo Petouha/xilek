@@ -14,6 +14,7 @@ import com.petouha.xilek.R
 import com.petouha.xilek.budget.Month
 import com.petouha.xilek.budget.clearMonth
 import com.petouha.xilek.budget.editMonth
+import com.petouha.xilek.budget.movePayday
 import com.petouha.xilek.budget.notedThisMonth
 import com.petouha.xilek.budget.reopened
 import com.petouha.xilek.widget.BudgetWidget
@@ -53,7 +54,7 @@ fun SettingsPage(shell: Shell, month: Month) {
         }
         ValueRow(stringResource(R.string.month_name), month.name) { shell.show(NameSheet(null, month.name)) }
         ValueRow(stringResource(R.string.paid_on), month.paidOn.spoken()) {
-            pickDate(context, month.paidOn, to = shell.today) { date -> shell.change(saved) { b -> b.editMonth { it.copy(paidOn = date) } } }
+            pickDate(context, month.paidOn, to = shell.today) { date -> shell.change(saved) { it.movePayday(date) } }
         }
         ValueRow(stringResource(R.string.next_pay), month.nextPay.spoken()) {
             pickDate(context, month.nextPay, from = month.paidOn.plusDays(1)) { date ->

@@ -8,6 +8,7 @@ import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import com.petouha.xilek.XilekApp
 import com.petouha.xilek.budget.notePayment
+import com.petouha.xilek.budget.noteUnread
 import com.petouha.xilek.ui.preferences
 import java.time.Instant
 import java.time.ZoneId
@@ -43,7 +44,7 @@ object Revolut {
     fun allowed(context: Context): Boolean =
         context.getSystemService(NotificationManager::class.java).isNotificationListenerAccessGranted(component(context))
 
-    /** Notes the payment [posted] announces, if it is one and if it is not noted yet. */
+    /** Notes what [posted] says about money, once. */
     internal fun read(context: Context, posted: StatusBarNotification) {
         // First of all: Android hands over those of every app.
         if (posted.packageName != REVOLUT) return
@@ -54,7 +55,7 @@ object Revolut {
         val extras = posted.notification.extras
         val text = extras.getCharSequence(Notification.EXTRA_TEXT) ?: extras.getCharSequence(Notification.EXTRA_BIG_TEXT) ?: return
         val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty()
-        val payment = readNotification(posted.packageName, title, text.toString()) as? BankMessage.Payment ?: return
+        val message = readNotification(posted.packageName, title, text.toString()) ?: return
 
         val store = (context.applicationContext as XilekApp).store
         // Nowhere to note it: it is read again once a month is under way, if it is still on the phone.
@@ -63,8 +64,12 @@ object Revolut {
         val new = Handled(posted.key.hashCode(), posted.postTime)
         if (handled.holds(new)) return
         val at = Instant.ofEpochMilli(posted.postTime).atZone(ZoneId.systemDefault())
+        val time = at.toLocalTime().truncatedTo(ChronoUnit.MINUTES)
         store.update {
-            it.notePayment(payment.amount, payment.merchant, at.toLocalDate(), at.toLocalTime().truncatedTo(ChronoUnit.MINUTES))
+            when (message) {
+                is BankMessage.Payment -> it.notePayment(message.amount, message.merchant, at.toLocalDate(), time)
+                is BankMessage.NotUnderstood -> it.noteUnread(title, text.toString(), at.toLocalDate(), time)
+            }
         }
         // Written at once: killed in between, the app would count the payment again.
         preferences(context).edit().putString(HANDLED, handled.with(new).encoded()).commit()

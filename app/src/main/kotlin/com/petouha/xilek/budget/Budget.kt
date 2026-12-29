@@ -37,6 +37,8 @@ data class Movement(
     val time: LocalTime? = null,
     /** What was paid in another currency. [cents] is in euros, or zero as long as nobody has said how much that is. */
     val foreign: Price? = null,
+    /** What the bank wrote, as long as nobody has said what it means. [cents] is then zero. */
+    val said: String? = null,
 )
 
 @Serializable

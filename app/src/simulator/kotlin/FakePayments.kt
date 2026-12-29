@@ -8,6 +8,7 @@ import com.petouha.xilek.budget.Habit
 import com.petouha.xilek.budget.HabitChoice
 import com.petouha.xilek.budget.Language
 import com.petouha.xilek.budget.notePayment
+import com.petouha.xilek.budget.noteUnread
 import com.petouha.xilek.budget.proposeMonth
 import com.petouha.xilek.budget.startMonth
 import com.petouha.xilek.budget.startingBudget
@@ -24,6 +25,8 @@ private val notifications = listOf(
     Notification(1, "18:32", "Pharmacie du Centre", "💳 Vous avez payé 11,25\u00A0€ à Pharmacie du Centre"),
     Notification(1, "21:07", "Amazon", "🌍️️ Vous avez payé 47,90\u00A0€ à Amazon"),
     Notification(0, "08:52", "Le Petit Café", "💳 Vous avez payé 5\u00A0€ à Le Petit Café"),
+    // Made up: nobody has seen how Revolut writes a withdrawal in French.
+    Notification(0, "09:30", "Distributeur", "🏧 Retrait de 20\u00A0€ effectué"),
     Notification(0, "10:20", "London Books", "🛍 Vous avez dépensé 11,40\u00A0£GB"),
     Notification(0, "12:41", "Carrefour", "💳 Vous avez payé 32,40\u00A0€ à Carrefour\n⚠️\u00A0Solde EUR\u00A0: 3,20\u00A0€"),
     Notification(1, "21:06", "Vérifiez un paiement", "Vous êtes en train d’effectuer un paiement par carte en ligne de €47.90 à AMZN. Appuyez ici pour le vérifier."),
@@ -42,7 +45,8 @@ internal fun writeFakePayments(data: File) {
     val budget = notifications.fold(empty.startMonth(month, Language.French)) { budget: Budget, n ->
         when (val message = readNotification(REVOLUT, n.title, n.text)) {
             is BankMessage.Payment -> budget.notePayment(message.amount, message.merchant, today.minusDays(n.daysAgo), LocalTime.parse(n.time))
-            else -> budget
+            is BankMessage.NotUnderstood -> budget.noteUnread(n.title, n.text, today.minusDays(n.daysAgo), LocalTime.parse(n.time))
+            null -> budget
         }
     }
     file.parentFile?.mkdirs()

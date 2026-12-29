@@ -14,7 +14,7 @@ import com.petouha.xilek.budget.isToSort
 import com.petouha.xilek.budget.Language
 import com.petouha.xilek.budget.Price
 import com.petouha.xilek.budget.latestFirst
-import com.petouha.xilek.budget.needsEuros
+import com.petouha.xilek.budget.needsAmount
 import java.time.LocalDate
 
 /** The dot pictogram of a category. */
@@ -55,11 +55,11 @@ fun MovementRow(shell: Shell, m: Movement, withCategory: Boolean = true, editabl
         m.time?.spoken(),
         shell.nameOf(m).takeIf { withCategory && it != title },
         m.note.takeIf { it.isNotEmpty() && it != title },
-        m.foreign?.takeIf { !m.needsEuros }?.spoken(),
+        m.foreign?.takeIf { !m.needsAmount }?.spoken(),
     ).joinToString(", ")
     // A "+" is money the month gains.
     val gained = m.kind == MovementKind.Income || m.kind == MovementKind.Withdrawal
-    ValueRow(title, m.foreign?.takeIf { m.needsEuros }?.spoken() ?: ((if (gained) "+ " else "") + Money.format(m.cents)), note, onClick = if (editable) ({ shell.edit(m) }) else null)
+    ValueRow(title, if (m.needsAmount) m.foreign?.spoken() ?: "?" else (if (gained) "+ " else "") + Money.format(m.cents), note, onClick = if (editable) ({ shell.edit(m) }) else null)
 }
 
 @Composable

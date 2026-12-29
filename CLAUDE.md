@@ -72,6 +72,10 @@ start of a session, keep it up to date, never commit it.
   the category and the line **by hand**: a shop does not say what was bought there.
 - Paid in dollars or in pounds, it counts for nothing until the user types its amount in euros: the app is offline and
   knows no exchange rate. The month says how many are in that case.
+- A sentence from Revolut that speaks of money and that Xilek does not know waits there too, as it was written, and
+  counts for nothing until the user says how much it was.
+- After payday, what was left to sort can still be sorted: savings do not move. It can no longer be left out. What has
+  no amount yet follows into the new month.
 - "Do not count" removes a payment already noted, such as a subscription counted on payday.
 - The shop goes in the note. A movement shows its time, when it was noted on the day itself.
 - Undoing never loses a payment that arrived in between.

@@ -9,7 +9,7 @@ const val REVOLUT = "com.revolut.revolut"
 sealed interface BankMessage {
     data class Payment(val amount: Price, val merchant: String) : BankMessage
 
-    /** Revolut speaks of money in words we do not know yet. To show to the user, and never to count. */
+    /** Revolut speaks of money in words we do not know yet. The user says whether it is an expense, and of how much. */
     data class NotUnderstood(val text: String) : BankMessage
 }
 
@@ -61,15 +61,18 @@ private val ignoredTitles = listOf(
     "Verify a payment", "You received", "Balance is below",
 )
 
+// Money received from a friend, and offers.
+private val ignoredWords = Regex("^[^\\p{L}\\d]*(?:Sent you|Get|Earn|Invite|Refer)\\b|^[A-Z]{3} \\d+ needed")
+
 /**
  * Reads a notification from the app [sender]. Null if there is nothing to do with it: Android hands
  * over those of every app, and only Revolut's are looked at.
  */
 fun readNotification(sender: String, title: String, text: String): BankMessage? {
     if (sender != REVOLUT) return null
-    if (ignoredTitles.any { title.startsWith(it) }) return null
     // The balance can follow, on its own line: it is an amount too, and not an expense.
     text.lines().firstNotNullOfOrNull { payment(it, title) }?.let { return it }
+    if (ignoredTitles.any { title.startsWith(it) } || ignoredWords.containsMatchIn(title) || ignoredWords.containsMatchIn(text)) return null
     val all = listOf(title, text).filter { it.isNotBlank() }.joinToString("\n")
     return if (anyAmount.containsMatchIn(all)) BankMessage.NotUnderstood(all) else null
 }
