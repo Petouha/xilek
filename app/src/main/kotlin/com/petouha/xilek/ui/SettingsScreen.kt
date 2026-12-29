@@ -23,9 +23,11 @@ import com.petouha.xilek.widget.BudgetWidget
 fun SettingsPage(shell: Shell, month: Month) {
     val context = LocalContext.current
     var theme by remember { mutableStateOf(ThemeChoice.current(context)) }
-    var backupNote by remember { mutableStateOf("") }
-    val export = rememberExport(shell) { backupNote = it }
-    val restore = rememberRestore(shell) { backupNote = it }
+    // Each answer shows on the row that was touched: below the card, it could be out of sight.
+    var exported by remember { mutableStateOf("") }
+    var restored by remember { mutableStateOf("") }
+    val export = rememberExport(shell) { exported = it }
+    val restore = rememberRestore(shell) { restored = it }
     val payTitle = stringResource(R.string.pay)
     val saved = stringResource(R.string.change_saved)
 
@@ -97,10 +99,9 @@ fun SettingsPage(shell: Shell, month: Month) {
 
     GroupLabel(stringResource(R.string.backup))
     DiodeCard {
-        ValueRow(stringResource(R.string.export), "", stringResource(R.string.export_note)) { export() }
-        ValueRow(stringResource(R.string.restore), "", stringResource(R.string.restore_note)) { restore() }
+        ValueRow(stringResource(R.string.export), "", exported.ifEmpty { stringResource(R.string.export_note) }) { export() }
+        ValueRow(stringResource(R.string.restore), "", restored.ifEmpty { stringResource(R.string.restore_note) }) { restore() }
     }
-    if (backupNote.isNotEmpty()) DiodeText(backupNote, Diode.type.support)
 
     GroupLabel(stringResource(R.string.updates))
     UpdateRow()

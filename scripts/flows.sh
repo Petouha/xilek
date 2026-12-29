@@ -244,6 +244,7 @@ backup() {
 
   # GitHub limits the questions from one address, and its machines share theirs: no answer is fine too
   scroll_down
+  scroll_down
   tap "Look for an update"
   see "Version .* is the latest\.|GitHub cannot be reached.*"
   shot update
