@@ -66,6 +66,8 @@ the day it arrives.
 - Android gives access to the notifications of **every** app. The others must be dropped unread.
 - The APK comes from GitHub: Android first wants "Allow restricted settings", in the app's info page.
 - The same payment can come twice: typed by hand, or announced by Google Wallet too.
+- A notification can hold words written by someone else, such as the note of a transfer. Only the first line can be a
+  payment, never under "You received", and an amount of more than 7 digits waits in "To sort".
 - Android can post the same notification again when it is updated.
 - No notification, no expense. Importing the Revolut statement once a month could fill the gaps.
 

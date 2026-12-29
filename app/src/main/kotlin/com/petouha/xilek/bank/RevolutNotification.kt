@@ -32,7 +32,11 @@ private val sentence = Regex(
         "($PRICE)(?:$SPACE*\\(($PRICE)\\))?(?:$SPACE+(?:à|at|to)$SPACE+(.+?))?$SPACE*[.]?$",
 )
 
-private fun price(text: String): Price {
+// As many as the user can type. A longer number is no purchase, and would not fit in the budget.
+private const val MOST_DIGITS = 7
+
+/** Null when the amount is too large to be real. */
+private fun price(text: String): Price? {
     val currency = when {
         '€' in text || "EUR" in text -> Currency.Euro
         '£' in text || "GBP" in text -> Currency.Pound
@@ -41,13 +45,14 @@ private fun price(text: String): Price {
     val number = text.filter { it.isDigit() || it == '.' || it == ',' }
     // One or two digits after the last separator are cents; three are thousands.
     val cents = number.takeLastWhile(Char::isDigit).takeIf { it.length < 3 && it.length < number.length }.orEmpty()
-    val whole = number.dropLast(cents.length)
-    return Price(whole.filter(Char::isDigit).toLong() * 100 + cents.padEnd(2, '0').toLong(), currency)
+    val whole = number.dropLast(cents.length).filter(Char::isDigit)
+    if (whole.length > MOST_DIGITS) return null
+    return Price(whole.toLong() * 100 + cents.padEnd(2, '0').toLong(), currency)
 }
 
 private fun payment(line: String, title: String): BankMessage.Payment? {
     val (first, second, shop) = sentence.find(line)?.destructured ?: return null
-    val prices = listOf(first, second).filter { it.isNotEmpty() }.map(::price)
+    val prices = listOf(first, second).filter { it.isNotEmpty() }.map { price(it) ?: return null }
     // "$5 (€4.60)": the shop asked for dollars, and the account paid in euros.
     val price = prices.find { it.currency == Currency.Euro } ?: prices.first()
     return if (price.cents == 0L) null else BankMessage.Payment(price, title.ifBlank { shop }.trim())
@@ -70,9 +75,12 @@ private val ignoredWords = Regex("^[^\\p{L}\\d]*(?:Sent you|Get|Earn|Invite|Refe
  */
 fun readNotification(sender: String, title: String, text: String): BankMessage? {
     if (sender != REVOLUT) return null
-    // The balance can follow, on its own line: it is an amount too, and not an expense.
-    text.lines().firstNotNullOfOrNull { payment(it, title) }?.let { return it }
-    if (ignoredTitles.any { title.startsWith(it) } || ignoredWords.containsMatchIn(title) || ignoredWords.containsMatchIn(text)) return null
+    // Before looking for a payment: the note a friend adds to a transfer can say "You paid €500".
+    if (ignoredTitles.any { title.startsWith(it) } || ignoredWords.containsMatchIn(text)) return null
+    // Revolut says it on the first line. The balance can follow, or words that are not Revolut's.
+    text.lines().firstOrNull { it.isNotBlank() }?.let { payment(it, title) }?.let { return it }
+    // After: a shop can have such a name.
+    if (ignoredWords.containsMatchIn(title)) return null
     val all = listOf(title, text).filter { it.isNotBlank() }.joinToString("\n")
     return if (anyAmount.containsMatchIn(all)) BankMessage.NotUnderstood(all) else null
 }

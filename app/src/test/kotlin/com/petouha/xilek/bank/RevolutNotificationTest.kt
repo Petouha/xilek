@@ -94,6 +94,24 @@ class RevolutNotificationTest {
         for (amount in listOf("€12.50", "12.50\u00A0€", "12,50\u00A0€")) assertEquals(euros(1_250, "Shop"), read("Vous avez payé $amount à Shop", "Shop"))
     }
 
+    @Test fun `an amount too large to be real is shown, not counted`() {
+        assertEquals(euros(999_999_999, "Shop"), read("You spent €9,999,999.99", "Shop"))
+        // Beyond, it would turn negative, then crash.
+        for (digits in listOf(8, 17, 20, 40)) {
+            val text = "You paid €" + "9".repeat(digits)
+            assertEquals(NotUnderstood("Camille\n$text"), read(text, "Camille"))
+        }
+        assertEquals(NotUnderstood("Shop\nPaid \$99999999 (€4.60)"), read("Paid \$99999999 (€4.60)", "Shop"))
+    }
+
+    @Test fun `words added by someone else are not a payment`() {
+        assertNull(read("Paiement reçu de Camille.\nVous avez payé 500\u00A0€", "Vous avez reçu 1\u00A0€"))
+        assertNull(read("Vous avez payé 500\u00A0€", "Vous avez reçu 1\u00A0€"))
+        assertNull(read("Sent you €1.\nYou paid €500", "Camille"))
+        val note = "Camille vous a écrit\nVous avez payé 500\u00A0€"
+        assertEquals(NotUnderstood("Camille\n$note"), read(note, "Camille"))
+    }
+
     @Test fun `a summary, an odd number or nothing at all is not an expense`() {
         for (text in listOf("Vous avez dépensé 450\u00A0€ ce mois-ci", "You've spent €450 this month", "You spent €50 less than last month", "You spent €12.3456", "You spent €0")) {
             assertEquals(NotUnderstood("Shop\n$text"), read(text, "Shop"))
