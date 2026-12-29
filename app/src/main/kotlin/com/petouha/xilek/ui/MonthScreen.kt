@@ -26,6 +26,8 @@ import com.petouha.xilek.budget.SAVINGS_ID
 import com.petouha.xilek.budget.Totals
 import com.petouha.xilek.budget.dayNumber
 import com.petouha.xilek.budget.daysLeft
+import com.petouha.xilek.budget.endOf
+import com.petouha.xilek.budget.lastDay
 import com.petouha.xilek.budget.latestFirst
 import com.petouha.xilek.budget.length
 import com.petouha.xilek.budget.savedInMonth
@@ -172,8 +174,18 @@ private fun Left(totals: Totals) {
 fun MovementsPage(shell: Shell, month: Month) {
     BackHeader(stringResource(R.string.movements), shell::back)
     var query by rememberSaveable { mutableStateOf("") }
+    // Null for the month in progress.
+    var pastAt by rememberSaveable { mutableStateOf<Int?>(null) }
     DiodeTextField(stringResource(R.string.search), query, { query = it }, placeholder = stringResource(R.string.search_example))
     if (query.isNotBlank()) return SearchResults(shell, query)
-    if (month.movements.isEmpty()) DiodeText(stringResource(R.string.nothing_yet), color = Diode.colors.textMuted)
-    MovementsByDay(shell, month.movements, withCategory = true)
+    val closed = shell.budget.closedMonths
+    val at = pastAt?.takeIf { it in closed.indices }
+    MonthByDay(
+        shell,
+        at?.let(closed::get) ?: month,
+        last = at?.let { shell.budget.endOf(it).minusDays(1) } ?: month.lastDay(shell.today),
+        editable = at == null,
+        onPrevious = ((at ?: closed.size) - 1).takeIf { it >= 0 }?.let { { pastAt = it } },
+        onNext = at?.let { { pastAt = (it + 1).takeIf(closed.indices::contains) } },
+    )
 }

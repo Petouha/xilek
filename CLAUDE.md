@@ -65,6 +65,13 @@ start of a session, keep it up to date, never commit it.
 - Once added, the undo bar says what is left, and the month scrolls back up to show the dots go out.
 - "Money received" is entered from the same button and raises the month's total.
 
+### The calendar
+- It goes from one payday to the eve of the next, one round per day: the more a day cost, the more it stands out. The
+  steps are €20 and €60.
+- Touching a day shows its total and its movements. Touching it again shows the whole month.
+- The habits counted on payday are left out of the rounds, or the rent would dwarf every other day. The total of the day
+  has them, and says so. Money set aside is not an expense.
+
 ### Editing
 - Everything can be edited: a movement and its category, a line (name, amount, habit), an envelope.
 - Two merged lines add up their expenses, their habits and their envelopes.
@@ -103,7 +110,7 @@ start of a session, keep it up to date, never commit it.
 ## Screens
 
 1. **The month**: what is left in large dots, the grid, the dial of days before payday, savings, the
-   categories, the latest movements with their day. "See all" lists the month and searches every month.
+   categories, the latest movements with their day. "See all" shows the month in a calendar, lists it and searches every month.
 2. **Add**: a sheet in three steps.
 3. **A category**: its total, its envelope, its lines.
 4. **Savings**: the running total, set aside, withdraw, and what was there before the first month.

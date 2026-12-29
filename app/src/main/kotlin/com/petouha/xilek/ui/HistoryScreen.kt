@@ -171,9 +171,16 @@ fun PastMovementsPage(shell: Shell) {
     val months = shell.budget.closedMonths
     // Undoing the start of a month can empty the history while this page is open.
     if (months.isEmpty()) return
-    val month = months[shell.pastMonth(months)]
-    val picked = month.movements.filter { shell.pastCategory == null || it.categoryId == shell.pastCategory }
-    BackHeader(month.name, shell::back)
-    if (picked.isEmpty()) DiodeText(stringResource(R.string.nothing), color = Diode.colors.textMuted)
-    MovementsByDay(shell, picked, withCategory = true, editable = false)
+    val at = shell.pastMonth(months)
+    // The calendar names the month. A single category has to be said: its days are not those of the month.
+    BackHeader(shell.pastCategory?.let { shell.budget.category(it).name } ?: stringResource(R.string.movements), shell::back)
+    MonthByDay(
+        shell,
+        months[at],
+        last = shell.budget.endOf(at).minusDays(1),
+        editable = false,
+        onPrevious = (at - 1).takeIf { it >= 0 }?.let { { shell.showPastMonth(it) } },
+        onNext = (at + 1).takeIf { it <= months.lastIndex }?.let { { shell.showPastMonth(it) } },
+        categoryId = shell.pastCategory,
+    )
 }

@@ -216,6 +216,20 @@
     <string name="month_deleted">%1$s supprimé</string>
     <string name="see_movements">Voir les mouvements</string>
 
+    <!-- The calendar -->
+    <string name="day_range">Du %1$s au %2$s</string>
+    <string name="previous_month">Mois précédent</string>
+    <string name="next_month">Mois suivant</string>
+    <string name="day_under">Moins de %1$s</string>
+    <string name="day_from">%1$s et plus</string>
+    <string name="whole_month">Voir tout le mois</string>
+    <string name="day_without_expense">%1$s, aucune dépense</string>
+    <plurals name="day_expenses">
+        <item quantity="one">%1$s, %2$d dépense</item>
+        <item quantity="other">%1$s, %2$d dépenses</item>
+    </plurals>
+    <string name="day_habits">Dont %1$s d\'habitudes, que le calendrier ne compte pas</string>
+
     <!-- Updates -->
     <string name="updates">Mises à jour</string>
     <string name="look_for_update">Chercher une mise à jour</string>
