@@ -6,12 +6,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.petouha.diode.*
 import com.petouha.diode.money.*
 import com.petouha.xilek.R
 import com.petouha.xilek.budget.Month
+import com.petouha.xilek.budget.clearMonth
 import com.petouha.xilek.budget.editMonth
+import com.petouha.xilek.budget.notedThisMonth
+import com.petouha.xilek.budget.reopened
 import com.petouha.xilek.widget.BudgetWidget
 
 @Composable
@@ -22,12 +26,19 @@ fun SettingsPage(shell: Shell, month: Month) {
     val export = rememberExport(shell) { backupNote = it }
     val restore = rememberRestore(shell) { backupNote = it }
     val payTitle = stringResource(R.string.pay)
-    val savingsTitle = stringResource(R.string.initial_savings)
     val saved = stringResource(R.string.change_saved)
 
     BackHeader(stringResource(R.string.settings), shell::back)
     DiodeCard {
         ValueRow(stringResource(R.string.paid), "", stringResource(R.string.paid_note, month.name.inSentence())) { shell.go(Route(Place.Paid)) }
+        val reopened = shell.budget.reopened()
+        if (reopened != null) {
+            val name = reopened.month?.name.orEmpty()
+            ValueRow(stringResource(R.string.reopen, name.inSentence()), "", stringResource(R.string.reopen_note, month.name.inSentence())) {
+                shell.goHome()
+                shell.change(shell.text(R.string.reopened, name)) { it.reopened() ?: it }
+            }
+        }
     }
 
     GroupLabel(stringResource(R.string.correct_month))
@@ -49,8 +60,13 @@ fun SettingsPage(shell: Shell, month: Month) {
                 shell.change(saved) { b -> b.editMonth { it.copy(nextPay = date) } }
             }
         }
-        ValueRow(savingsTitle, Money.format(shell.budget.initialSavings), stringResource(R.string.before_first_month)) {
-            shell.editor.open(AmountEdit(savingsTitle, shell.budget.initialSavings) { cents -> shell.change(saved) { it.copy(initialSavings = cents) } })
+        val noted = shell.budget.notedThisMonth().size
+        if (noted > 0) {
+            ValueRow(stringResource(R.string.clear_month), "", pluralStringResource(R.plurals.clear_month_note, noted, noted)) {
+                // Where the result shows, next to the way back.
+                shell.goHome()
+                shell.change(shell.text(R.string.month_cleared, month.name)) { it.clearMonth() }
+            }
         }
     }
 
@@ -72,10 +88,16 @@ fun SettingsPage(shell: Shell, month: Month) {
         DiodeCard { ValueRow(stringResource(R.string.add_widget), "", stringResource(R.string.widget_note)) { BudgetWidget.offer(context) } }
     }
 
+    GroupLabel(stringResource(R.string.reminder))
+    ReminderRow()
+
     GroupLabel(stringResource(R.string.backup))
     DiodeCard {
         ValueRow(stringResource(R.string.export), "", stringResource(R.string.export_note)) { export() }
         ValueRow(stringResource(R.string.restore), "", stringResource(R.string.restore_note)) { restore() }
     }
     if (backupNote.isNotEmpty()) DiodeText(backupNote, Diode.type.support)
+
+    GroupLabel(stringResource(R.string.updates))
+    UpdateRow()
 }

@@ -126,6 +126,7 @@ expenses() {
   adb shell input keyevent KEYCODE_ENTER # "OK": closes the keyboard if it is shown
   tap "Add expense"
   see "€1,385.50"
+  sleep 2 # the month scrolls back up by itself first
   scroll_down
   see "Cinema"
   shot month-bottom
@@ -146,7 +147,7 @@ expenses() {
   tap "Restaurants"
   tap "Line envelope"
   type_amount 70
-  tap "Continue"
+  tap "Save amount"
   tap "Save line"
   see "€70 left of €70"
   tap "Restaurants"
@@ -186,6 +187,15 @@ savings() {
   tap "Continue"
   tap "Withdraw €50"
   see "€150"
+
+  # Money from elsewhere goes to savings without touching the month, checked at the end of this flow
+  tap "Set aside"
+  tap "On top"
+  type_amount 1000
+  shot savings-on-top
+  tap "Continue"
+  tap "Add €1,000 to savings"
+  see "€1,150"
   shot savings
 
   # Correct the pay, change the theme
@@ -231,6 +241,12 @@ backup() {
   tap "(?i)save"
   see "Backup saved\."
   shot backup
+
+  # GitHub limits the questions from one address, and its machines share theirs: no answer is fine too
+  scroll_down
+  tap "Look for an update"
+  see "Version .* is the latest\.|GitHub cannot be reached.*"
+  shot update
 
   adb shell input keyevent KEYCODE_HOME
   adb shell pm clear "$app" >/dev/null

@@ -1,6 +1,7 @@
 package com.petouha.xilek.budget
 
 import com.petouha.xilek.budget.Language.French
+import com.petouha.xilek.budget.MovementKind.Deposit
 import com.petouha.xilek.budget.MovementKind.Expense
 import com.petouha.xilek.budget.MovementKind.Withdrawal
 import java.time.LocalDate
@@ -153,11 +154,57 @@ class EditsTest {
         assertEquals(saved.left() + 4_000, taken.left())
     }
 
+    @Test fun `a deposit raises savings and leaves the month alone`() {
+        val given = start.putMovement(Movement(start.nextMovementId(), Deposit, 200_000, today))
+        assertEquals(start.savings + 200_000, given.savings)
+        assertEquals(start.month!!.totals(start.categories), given.month!!.totals(given.categories))
+        assertEquals(given.savings, given.withdrawable())
+        assertEquals(start.month!!.addedToSavings + 200_000, given.month!!.addedToSavings)
+        assertEquals(start.savings, given.deleteMovement(given.month!!.movements.last().id).savings)
+    }
+
+    @Test fun `a deposit stays in savings once its month is closed`() {
+        val given = start.putMovement(Movement(start.nextMovementId(), Deposit, 200_000, today))
+        val payday = LocalDate.of(2027, 1, 28)
+        val next = { b: Budget -> b.startMonth(b.proposeMonth(payday, French), French) }
+        assertEquals(next(start).savingsBeforeMonth + 200_000, next(given).savingsBeforeMonth)
+        assertEquals(next(start).left(), next(given).left())
+    }
+
     @Test fun `the day of the month goes from one to the eve of payday`() {
         val month = start.month!!
         assertEquals(37, month.length)
         assertEquals(1, month.dayNumber(payday))
         assertEquals(4, month.dayNumber(today))
         assertEquals(37, month.dayNumber(month.nextPay.plusDays(9)))
+    }
+
+    @Test fun `saving a line without an expense keeps the amount of its habit`() {
+        val skipped = start.deleteMovement(start.month!!.movementsOf("charges", "Loyer").single().id)
+        assertEquals(skipped, skipped.saveLine("charges", "Loyer", "Loyer", monthly = true, cents = 0, today))
+        val renamed = skipped.saveLine("charges", "Loyer", "Appartement", monthly = true, cents = 0, today)
+        assertEquals(60_000, renamed.habit("charges", "Appartement")!!.cents)
+    }
+
+    @Test fun `two merged lines add up their habits`() {
+        val joined = start.saveLine("charges", "Forfait", "Loyer", monthly = true, cents = 1_200, today)
+        assertEquals(listOf(rent.copy(cents = 61_200)), joined.habits)
+        assertEquals(start.left(), joined.left())
+    }
+
+    @Test fun `what is taken back from savings counts against what was put in`() {
+        val given = start.putMovement(Movement(start.nextMovementId(), Deposit, 5_000, today))
+        assertEquals(-2_000, given.putMovement(Movement(given.nextMovementId(), Withdrawal, 7_000, today)).month!!.savedInMonth)
+    }
+
+    @Test fun `clearing the month keeps its habits, its lines and its envelopes`() {
+        val with = start.setEnvelope("loisirs", 7_000)
+        val busy = with.spend(1_000, "Cinéma").spend(500, "Loyer", "charges")
+            .let { it.putMovement(Movement(it.nextMovementId(), Withdrawal, 4_000, today)) }
+        val cleared = busy.clearMonth()
+        assertEquals(with.month, cleared.month)
+        assertEquals(busy.categories, cleared.categories)
+        assertEquals(start.savings, cleared.savings)
+        assertEquals(cleared, cleared.clearMonth())
     }
 }

@@ -20,6 +20,11 @@
     <string name="paid">Je suis payé</string>
     <string name="pay">Paie</string>
     <string name="pay_amount">Montant de la paie</string>
+    <string name="began_same_day">%1$s a commencé ce jour-là. Continue seulement si tu as été payé à nouveau.</string>
+    <plurals name="began_days_before">
+        <item quantity="one">%1$s a commencé %2$d jour avant cette paie. Continue seulement si tu as été payé à nouveau.</item>
+        <item quantity="other">%1$s a commencé %2$d jours avant cette paie. Continue seulement si tu as été payé à nouveau.</item>
+    </plurals>
     <string name="set_pay">Touche pour entrer ta paie</string>
     <string name="change_pay">Touche pour changer le montant</string>
     <string name="month_name">Nom du mois</string>
@@ -31,17 +36,25 @@
     <string name="left_goes_to_savings">Ce qui reste part dans tes économies</string>
     <string name="left_free">Reste libre</string>
     <string name="left_overspent">Trop dépensé</string>
+    <string name="left_uncovered">Enveloppes non couvertes</string>
     <string name="to_savings">Vers les économies</string>
     <string name="envelopes_to_keep">Enveloppes à garder</string>
+    <string name="already_noted">Déjà noté</string>
     <string name="to_fill">À remplir</string>
     <string name="will_be_left">Il te restera %1$s.</string>
     <string name="will_be_missing">Il te manquera %1$s.</string>
+    <string name="will_be_uncovered">Tes enveloppes dépassent de %1$s.</string>
+    <plurals name="moved_to_new_month">
+        <item quantity="one">%1$d mouvement noté depuis le %2$s passe en %3$s.</item>
+        <item quantity="other">%1$d mouvements notés depuis le %2$s passent en %3$s.</item>
+    </plurals>
     <string name="start_month">Commencer %1$s</string>
     <string name="month_starts">%1$s commence</string>
 
     <!-- The month -->
     <string name="left_of_total">à dépenser sur %1$s</string>
     <string name="over_total">de trop sur %1$s</string>
+    <string name="uncovered_total">encore là, mais tes enveloppes réservent %1$s</string>
     <string name="grid_description">%1$s dépensés, %2$s réservés</string>
     <string name="free">Libre</string>
     <string name="reserved">Réservé</string>
@@ -49,11 +62,17 @@
     <string name="spent">Dépensé</string>
     <string name="savings">Économies</string>
     <string name="savings_before">%1$s au début du mois</string>
-    <string name="saved_this_month">+ %1$s ce mois-ci</string>
+    <string name="saved_this_month">%1$s ce mois-ci</string>
     <string name="latest_movements">Derniers mouvements</string>
     <string name="movements">Mouvements</string>
     <string name="see_all">Tout voir</string>
     <string name="nothing_yet">Rien pour l\'instant. Touche + pour commencer.</string>
+    <string name="late_word">retard</string>
+    <string name="due_today">Paie attendue aujourd\'hui. Je suis payé</string>
+    <plurals name="late_description">
+        <item quantity="one">Paie attendue le %2$s, %1$d jour de retard. Je suis payé</item>
+        <item quantity="other">Paie attendue le %2$s, %1$d jours de retard. Je suis payé</item>
+    </plurals>
     <plurals name="day_word">
         <item quantity="one">jour</item>
         <item quantity="other">jours</item>
@@ -69,14 +88,24 @@
     <string name="income">Argent reçu</string>
     <string name="for_what">%1$s, pour quoi ?</string>
     <string name="change_amount">Changer le montant</string>
+    <string name="category">Catégorie</string>
     <string name="new_line">Nouvelle ligne</string>
     <string name="name_in">Nom, dans %1$s</string>
     <string name="optional_note">Note, facultative</string>
     <string name="add_expense">Ajouter la dépense</string>
     <string name="add_an_expense">Ajouter une dépense</string>
     <string name="add_income">Ajouter l\'argent reçu</string>
-    <string name="amount_added">%1$s ajoutés</string>
-    <string name="amount_deleted">%1$s supprimés</string>
+    <plurals name="amount_added">
+        <item quantity="one">%1$s ajouté</item>
+        <item quantity="other">%1$s ajoutés</item>
+    </plurals>
+    <plurals name="amount_deleted">
+        <item quantity="one">%1$s supprimé</item>
+        <item quantity="other">%1$s supprimés</item>
+    </plurals>
+
+    <string name="and_left">%1$s, reste %2$s</string>
+    <string name="and_over">%1$s, %2$s de trop</string>
 
     <!-- A category and its lines -->
     <string name="spent_this_month">dépensés ce mois-ci</string>
@@ -92,6 +121,7 @@
     <string name="lines">Lignes</string>
     <string name="every_month">Chaque mois</string>
     <string name="comes_back">Revient chaque mois</string>
+    <string name="habit_skipped">%1$s chaque mois, pas compté ce mois-ci</string>
     <string name="add_line">Ajouter la ligne</string>
     <string name="save_line">Enregistrer la ligne</string>
     <string name="delete_line">Supprimer la ligne</string>
@@ -103,16 +133,39 @@
     <string name="put_aside">Mettre de côté</string>
     <string name="put_amount_aside">Mettre %1$s de côté</string>
     <string name="amount_put_aside">%1$s mis de côté</string>
+    <string name="from_budget">Du budget</string>
+    <string name="from_budget_hint">Retiré de ce qu\'il te reste à dépenser.</string>
+    <string name="on_top">En plus</string>
+    <string name="on_top_hint">Déjà à toi : ton budget ne change pas.</string>
+    <string name="deposit_amount">Ajouter %1$s aux économies</string>
+    <plurals name="amount_deposited">
+        <item quantity="one">%1$s ajouté aux économies</item>
+        <item quantity="other">%1$s ajoutés aux économies</item>
+    </plurals>
+    <string name="deposited">Ajouté aux économies</string>
     <string name="withdraw">Retirer</string>
     <string name="withdraw_title">Retirer des économies</string>
     <string name="withdraw_amount">Retirer %1$s</string>
     <string name="withdrawn">Retiré des économies</string>
-    <string name="amount_withdrawn">%1$s retirés des économies</string>
+    <plurals name="amount_withdrawn">
+        <item quantity="one">%1$s retiré des économies</item>
+        <item quantity="other">%1$s retirés des économies</item>
+    </plurals>
     <string name="you_have_aside">Tu as %1$s de côté.</string>
+    <string name="savings_refused">Impossible : tu as déjà repris plus que ce qu\'il resterait dans tes économies.</string>
 
     <!-- Settings -->
     <string name="paid_note">Ferme %1$s et commence le mois suivant</string>
+    <string name="reopen">Rouvrir %1$s</string>
+    <string name="reopen_note">Annule le début de %1$s. Possible tant que rien n\'y est noté.</string>
+    <string name="reopened">%1$s est rouvert</string>
     <string name="correct_month">Corriger le mois en cours</string>
+    <string name="clear_month">Remettre le mois à zéro</string>
+    <plurals name="clear_month_note">
+        <item quantity="one">Efface %1$d mouvement. Ce qui revient chaque mois reste.</item>
+        <item quantity="other">Efface %1$d mouvements. Ce qui revient chaque mois reste.</item>
+    </plurals>
+    <string name="month_cleared">%1$s repart de zéro</string>
     <string name="before_first_month">Avant ton premier mois dans l\'app</string>
     <string name="theme">Thème</string>
     <string name="theme_phone">Téléphone</string>
@@ -124,6 +177,7 @@
     <string name="widget_note">Le reste à dépenser, et un + pour ajouter</string>
     <string name="widget_left">jusqu\'au %1$s</string>
     <string name="widget_over">de trop en %1$s</string>
+    <string name="widget_uncovered">%1$s réservés aux enveloppes</string>
     <string name="widget_start">Touche pour commencer</string>
     <string name="backup">Sauvegarde</string>
     <string name="export">Enregistrer une sauvegarde</string>
@@ -141,4 +195,58 @@
     <string name="diode_erase">Effacer</string>
     <string name="diode_clear">Tout effacer</string>
     <string name="diode_decimal">Virgule</string>
+
+    <!-- Past months -->
+    <string name="history">Mois passés</string>
+    <string name="history_empty">Ton premier mois terminé s\'affichera ici.</string>
+    <string name="all_categories">Tout</string>
+    <string name="spent_in_month">dépensés en %1$s, sur %2$s</string>
+    <string name="over_in_month">%1$s de trop en %2$s, sur %3$s</string>
+    <string name="in_month">en %1$s</string>
+    <string name="over_mark">%1$s, dans le rouge</string>
+    <string name="more_than_usual">%1$s de plus que d\'habitude</string>
+    <string name="less_than_usual">%1$s de moins que d\'habitude</string>
+    <string name="as_usual">Comme d\'habitude</string>
+    <string name="period">%1$s, du %2$s au %3$s</string>
+    <string name="kept">Mis de côté</string>
+    <string name="no_line">Sans ligne</string>
+    <string name="empty_month">Rien n\'est noté dans ce mois.</string>
+    <string name="empty_month_saved">Rien n\'est noté dans ce mois. Le supprimer reprend les %1$s partis dans tes économies.</string>
+    <string name="delete_month">Supprimer ce mois</string>
+    <string name="month_deleted">%1$s supprimé</string>
+    <string name="see_movements">Voir les mouvements</string>
+
+    <!-- Updates -->
+    <string name="updates">Mises à jour</string>
+    <string name="look_for_update">Chercher une mise à jour</string>
+    <string name="update_note">Version %1$s. Xilek ne va sur Internet qu\'ici.</string>
+    <string name="looking">Recherche…</string>
+    <string name="up_to_date">La version %1$s est la dernière.</string>
+    <string name="unreachable">GitHub est injoignable. Réessaie plus tard.</string>
+    <string name="install_version">Installer la version %1$s</string>
+    <string name="install_note">Android te demandera de confirmer.</string>
+    <string name="downloading">Téléchargement…</string>
+    <string name="update_failed">La mise à jour n\'a pas pu être installée. Réessaie.</string>
+    <string name="megabytes">%1$s Mo</string>
+
+    <!-- Search, shortcuts and the evening reminder -->
+    <string name="yesterday">Hier</string>
+    <string name="add_to_line">Ajouter à %1$s</string>
+    <string name="search">Chercher dans tous les mois</string>
+    <string name="search_example">Une ligne, une note, un montant</string>
+    <string name="nothing_found">Rien trouvé.</string>
+    <string name="found_spent">%1$s, %2$s dépensés</string>
+    <string name="found_more">Seuls les %1$d plus récents sont affichés.</string>
+    <string name="reminder">Rappel</string>
+    <string name="remind_me">Me rappeler le soir</string>
+    <string name="reminder_hour">Vers</string>
+    <string name="reminder_note">Seulement si rien n\'est noté ce jour-là</string>
+    <string name="reminder_title">Rien noté aujourd\'hui ?</string>
+    <string name="reminder_text">Touche pour ajouter une dépense.</string>
+    <string name="notifications_off">Les notifications sont bloquées</string>
+    <string name="notifications_off_note">Autorise-les dans les réglages du téléphone</string>
+    <plurals name="found">
+        <item quantity="one">%1$d mouvement</item>
+        <item quantity="other">%1$d mouvements</item>
+    </plurals>
 </resources>

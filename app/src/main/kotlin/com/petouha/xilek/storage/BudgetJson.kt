@@ -33,6 +33,7 @@ object BudgetJson {
         val known = categories.map { it.id }.toSet()
         val movements = (closedMonths + listOfNotNull(month)).flatMap { it.movements }
         return SAVINGS_ID in known &&
+            (lastPayday == null || (lastPayday.before.isWhole() && lastPayday.after.isWhole())) &&
             habits.all { it.categoryId in known } &&
             pausedEnvelopes.all { it.categoryId in known } &&
             movements.all { if (it.kind == MovementKind.Expense) it.categoryId in known else it.categoryId == null }

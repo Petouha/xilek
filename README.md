@@ -15,9 +15,14 @@ choose on the first screen, and can change it in the settings.
 - **Adding an expense** takes a few seconds: an amount, a category, done.
 - **Envelopes** reserve money for a category or for a single line, such as restaurants.
 - **On payday**, your habits come back and everything left goes to savings.
+- **Past months** stay side by side, to compare each one with your usual spending.
+- **Search** finds a movement in any month.
+- **An evening reminder**, off until you turn it on, comes when nothing was noted that day.
 - **A widget** shows what is left on the home screen, with a button to add an expense.
-- **Your data stays on your phone**: no account, no network, no analytics. You can export it to a file
-  and load it back.
+- **Your data stays on your phone**: no account, no analytics. You can export it to a file and load it
+  back.
+- **Updates** install from the settings. Xilek only goes online when you look for one: it asks GitHub for
+  the latest version, and sends nothing about you or your budget.
 
 ## What is in here
 
@@ -37,13 +42,14 @@ Clone [Diode](https://github.com/Petouha/diode) next to this repository, as `dio
 modules and its library versions. Then, with the Android SDK installed:
 
 ```bash
+git -C ../diode checkout 5935510 # the version this app is built with
 ./gradlew :app:testDebugUnitTest :app:assembleRelease
 ```
 
 Without the project's signing key, the APK gets your debug key. It installs fine, but not over a
 release from this page.
 
-On each push, GitHub Actions runs the tests, builds the APK, then plays four flows in emulators. The
+On each push, GitHub Actions runs the tests, builds the APK, then plays five flows in emulators. The
 APK and the screenshots are in the artifacts of the build.
 
 To open the mockup:

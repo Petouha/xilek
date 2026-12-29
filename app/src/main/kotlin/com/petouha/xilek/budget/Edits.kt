@@ -50,6 +50,30 @@ fun Budget.putMovement(movement: Movement): Budget {
 
 fun Budget.deleteMovement(id: Long): Budget = editMonth { month -> month.copy(movements = month.movements.filter { it.id != id }) }
 
+/** What the user noted in [month], besides what the app counts by itself on the two paydays. */
+private fun Budget.notedIn(month: Month): List<Movement> = month.movements.filterNot {
+    it.isLeftover() || (it.date == month.paidOn && it.categoryId != null && it.line != null && habit(it.categoryId, it.line) != null)
+}
+
+fun Budget.notedThisMonth(): List<Movement> = month?.let(::notedIn).orEmpty()
+
+/** A closed month where nothing was noted: most likely an "I got paid" touched by mistake. */
+fun Budget.canDelete(closed: Month): Boolean = notedIn(closed).isEmpty()
+
+/** Removes closed month number [at], and what it had sent to savings with it. */
+fun Budget.deleteClosedMonth(at: Int): Budget {
+    val closed = closedMonths.getOrNull(at) ?: return this
+    if (!canDelete(closed)) return this
+    // The last payday can no longer be undone: the month it would bring back is this one.
+    return copy(closedMonths = closedMonths.filterIndexed { i, _ -> i != at }, lastPayday = lastPayday.takeIf { at < closedMonths.lastIndex })
+}
+
+/** The month as it began: the habits stay counted, what was noted since goes. Lines and envelopes do not change. */
+fun Budget.clearMonth(): Budget {
+    val noted = notedThisMonth().toSet()
+    return editMonth { it.copy(movements = it.movements - noted, latestId = null) }
+}
+
 /** The envelope of [line], or of the whole category if it is null. At zero, there is none. */
 fun Budget.setEnvelope(categoryId: String, cents: Long, line: String? = null): Budget =
     editCategory(categoryId) {
@@ -68,7 +92,8 @@ fun Budget.envelopes(): List<Envelope> = categories.flatMap { c ->
 /**
  * Saves a line: its name, whether it comes back every month, its envelope and its amount for the
  * month. The amount only applies to a line with one expense at most; beyond that, each one is
- * changed on its own and [cents] is ignored.
+ * changed on its own and [cents] is ignored. At zero, the line has no expense this month, and its
+ * habit keeps the amount it had.
  */
 fun Budget.saveLine(
     categoryId: String,
@@ -84,7 +109,14 @@ fun Budget.saveLine(
     // Taking another line's name merges the two; fixing a capital letter does not.
     val name = category(categoryId).lines.find { it != old && it.equals(typed, ignoreCase = true) } ?: typed
     val moves = month.movementsOf(categoryId, old).latestFirst()
-    val usual = if (moves.size > 1) habit(categoryId, old)?.cents ?: moves.first().cents else cents
+    val known = habit(categoryId, old)?.cents
+    val usual = when {
+        moves.size > 1 -> known ?: moves.first().cents
+        cents > 0 -> cents
+        else -> known ?: 0
+    }
+    // Two merged lines add up their habits, like their expenses and their envelopes.
+    val joined = if (name == old) 0 else habit(categoryId, name)?.cents ?: 0
 
     val renamed = editCategory(categoryId) { c -> c.copy(lines = c.lines.map { if (it == old) name else it }.distinct()) }
         .editMonth { m ->
@@ -99,7 +131,7 @@ fun Budget.saveLine(
                 },
             )
         }
-        .copy(habits = habitsWith(categoryId, old, Habit(categoryId, name, usual).takeIf { monthly }))
+        .copy(habits = habitsWith(categoryId, old, Habit(categoryId, name, usual + joined).takeIf { monthly }))
         .moveEnvelope(categoryId, old, name, envelope)
     if (moves.isNotEmpty() || cents <= 0) return renamed
     val id = renamed.nextMovementId()

@@ -3,6 +3,7 @@
 package com.petouha.xilek.ui
 
 import android.content.res.Resources
+import androidx.annotation.PluralsRes
 import androidx.annotation.StringRes
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.Stable
@@ -15,6 +16,7 @@ import com.petouha.xilek.R
 import com.petouha.xilek.budget.Budget
 import com.petouha.xilek.budget.Language
 import com.petouha.xilek.budget.LocalDateSerializer
+import com.petouha.xilek.budget.Month
 import com.petouha.xilek.budget.Movement
 import com.petouha.xilek.budget.MovementKind
 import com.petouha.xilek.budget.category
@@ -27,7 +29,7 @@ import kotlinx.serialization.UseSerializers
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.serializer
 
-enum class Place { Month, Movements, Category, Settings, Paid }
+enum class Place { Month, Movements, Category, Settings, Paid, History, PastMovements }
 
 @Serializable
 data class Route(val place: Place, val categoryId: String? = null)
@@ -87,7 +89,8 @@ inline fun <reified T : Any> jsonSaver() = Saver<T?, String>(
 @Serializable
 data class Stack(val routes: List<Route> = listOf(Route(Place.Month)))
 
-class Undo(val message: String, val before: Budget)
+/** What the bar at the bottom says. [before] is null when there is nothing to undo: the action was refused. */
+class Undo(val message: String, val before: Budget?)
 
 /** Where we are, what is open, and the way to change the budget. */
 @Stable
@@ -125,6 +128,9 @@ class Shell(
 
     fun text(@StringRes id: Int, vararg args: Any): String = resources.getString(id, *args)
 
+    /** "1 € ajouté", "2 € ajoutés": in French, an amount agrees like a number, and 1.50 is still singular. */
+    fun amountText(@PluralsRes id: Int, cents: Long): String = resources.getQuantityString(id, (cents / 100).toInt(), Money.format(cents))
+
     private fun move(to: List<Route>) {
         stack = Stack(to)
         sheetOpen = false
@@ -134,6 +140,29 @@ class Shell(
     fun go(route: Route) = move(routes + route)
     fun back() = move(routes.dropLast(1))
     fun goHome() = move(listOf(Route(Place.Month)))
+    /** The closed month on show, or null for the latest. Out of [Route]: changing it must not slide the page. */
+    private var pastAt by mutableStateOf<Int?>(null)
+
+    /** The category on show in the history, or null for all of them. */
+    var pastCategory by mutableStateOf<String?>(null)
+        private set
+
+    fun pastMonth(months: List<Month>): Int = pastAt?.takeIf { it in months.indices } ?: months.lastIndex
+
+    fun showPastMonth(at: Int) {
+        pastAt = at
+    }
+
+    fun showPastCategory(id: String?) {
+        pastCategory = id
+    }
+
+    fun goToHistory() {
+        pastAt = null
+        pastCategory = null
+        move(listOf(Route(Place.Month), Route(Place.History)))
+    }
+
     fun goToSettings() = move(listOf(Route(Place.Month), Route(Place.Settings)))
 
     fun show(next: Sheet) {
@@ -171,19 +200,35 @@ class Shell(
     /**
      * Applies [edit] and offers to undo it. An action that changes nothing leaves the previous undo
      * in place: a second tap on delete must not prevent getting the expense back.
+     * With [keepSheet], what is being edited goes on: the bar shows once the sheet is closed.
+     * [checked] is false for a backup: it is taken as it is.
      */
-    fun change(message: String, edit: (Budget) -> Budget) {
+    fun change(message: String, keepSheet: Boolean = false, checked: Boolean = true, edit: (Budget) -> Budget) =
+        change({ message }, keepSheet, checked, edit)
+
+    /** The same, when the message depends on the result. */
+    fun change(message: (Budget) -> String, keepSheet: Boolean = false, checked: Boolean = true, edit: (Budget) -> Budget) {
         val before = budget
         val after = edit(before)
-        sheetOpen = false
+        if (!keepSheet) sheetOpen = false
         if (after == before) return
+        // Nobody withdraws more than they have set aside, not even by deleting afterwards what they had put in.
+        if (checked && after.savings < 0 && after.savings < before.savings) {
+            undo = Undo(text(R.string.savings_refused), null)
+            return
+        }
         store.update { after }
-        undo = Undo(message, before)
+        undo = Undo(message(after), before)
+    }
+
+    /** [change] from a button of the sheet, which still responds while it closes: it would count twice. */
+    fun save(message: String, edit: (Budget) -> Budget) {
+        if (sheetOpen) change(message, edit = edit)
     }
 
     fun undoLast() {
-        val last = undo ?: return
-        store.update { last.before }
+        val before = undo?.before ?: return
+        store.update { before }
         undo = null
     }
 }

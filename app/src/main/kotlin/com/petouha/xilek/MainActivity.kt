@@ -36,9 +36,11 @@ import com.petouha.xilek.storage.BudgetStore
 import com.petouha.xilek.ui.AppLanguage
 import com.petouha.xilek.ui.CategoryPage
 import com.petouha.xilek.ui.Frame
+import com.petouha.xilek.ui.HistoryPage
 import com.petouha.xilek.ui.MonthPage
 import com.petouha.xilek.ui.MovementsPage
 import com.petouha.xilek.ui.PaidScreen
+import com.petouha.xilek.ui.PastMovementsPage
 import com.petouha.xilek.ui.Place
 import com.petouha.xilek.ui.Route
 import com.petouha.xilek.ui.SettingsPage
@@ -151,6 +153,8 @@ private fun Pages(shell: Shell, month: Month, route: Route) = Frame(shell, route
         Place.Movements -> MovementsPage(shell, month)
         Place.Category -> CategoryPage(shell, month, checkNotNull(page.categoryId))
         Place.Settings -> SettingsPage(shell, month)
+        Place.History -> HistoryPage(shell)
+        Place.PastMovements -> PastMovementsPage(shell)
     }
 }
 

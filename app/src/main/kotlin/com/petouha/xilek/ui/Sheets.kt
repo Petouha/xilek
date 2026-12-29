@@ -2,6 +2,7 @@ package com.petouha.xilek.ui
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
@@ -9,6 +10,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -18,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import com.petouha.diode.*
 import com.petouha.diode.money.*
 import com.petouha.xilek.R
+import com.petouha.xilek.budget.Budget
 import com.petouha.xilek.budget.Movement
 import com.petouha.xilek.budget.MovementKind
 import com.petouha.xilek.budget.SAVINGS_ID
@@ -26,13 +29,18 @@ import com.petouha.xilek.budget.category
 import com.petouha.xilek.budget.deleteLine
 import com.petouha.xilek.budget.deleteMovement
 import com.petouha.xilek.budget.editMonth
+import com.petouha.xilek.budget.habit
 import com.petouha.xilek.budget.latestFirst
 import com.petouha.xilek.budget.movementsOf
 import com.petouha.xilek.budget.putMovement
 import com.petouha.xilek.budget.saveLine
+import com.petouha.xilek.budget.setEnvelope
+import com.petouha.xilek.budget.totals
+import com.petouha.xilek.budget.usualLines
 
-private const val NAME_LENGTH = 24
+internal const val NAME_LENGTH = 24
 private const val NOTE_LENGTH = 80
+private const val USUAL_LINES = 3
 
 // One sheet for everything: it slides in once and changes its content without reopening.
 @Composable
@@ -52,8 +60,16 @@ fun BoxScope.Sheets(shell: Shell) {
                     shown.changingEnvelope -> AmountPad(
                         shown.typedEnvelope,
                         { shell.show(shown.copy(typedEnvelope = it)) },
-                        stringResource(R.string.next),
-                        { shell.show(shown.copy(changingEnvelope = false)) },
+                        stringResource(R.string.save_amount),
+                        {
+                            shell.show(shown.copy(changingEnvelope = false))
+                            // Right away, like that of a category: closing the line must not lose it.
+                            // Untouched, nothing is written: an envelope skipped this month would be forgotten.
+                            val before = shell.budget.category(shown.categoryId).lineEnvelopes[shown.old] ?: 0
+                            if (shown.envelope != before) {
+                                shell.change(shell.text(R.string.envelope_saved), keepSheet = true) { it.setEnvelope(shown.categoryId, shown.envelope, shown.old) }
+                            }
+                        },
                         hint = stringResource(R.string.envelope_hint),
                     )
                     else -> LineDetails(shell, shown)
@@ -90,7 +106,7 @@ private fun title(shell: Shell, sheet: Sheet?): String = when (sheet) {
             when {
                 sheet.id != null -> R.string.change_amount
                 sheet.kind == MovementKind.Withdrawal -> R.string.withdraw_title
-                sheet.categoryId == SAVINGS_ID -> R.string.put_aside
+                sheet.kind == MovementKind.Deposit || sheet.categoryId == SAVINGS_ID -> R.string.put_aside
                 else -> R.string.add
             },
         )
@@ -99,6 +115,7 @@ private fun title(shell: Shell, sheet: Sheet?): String = when (sheet) {
             MovementKind.Expense -> sheet.line.takeIf { sheet.lineFixed } ?: sheet.categoryId?.let { shell.budget.category(it).name }.orEmpty()
             MovementKind.Income -> stringResource(R.string.income)
             MovementKind.Withdrawal -> stringResource(R.string.withdraw_title)
+            MovementKind.Deposit -> stringResource(R.string.savings)
         }
     }
     is LineSheet -> when {
@@ -114,7 +131,7 @@ private fun stepBack(shell: Shell, sheet: Sheet?): (() -> Unit)? {
     val previous = when {
         sheet is LineSheet && (sheet.changingAmount || sheet.changingEnvelope) -> sheet.copy(changingAmount = false, changingEnvelope = false)
         sheet !is MoveSheet -> null
-        sheet.step == MoveStep.Category -> sheet.copy(step = MoveStep.Amount)
+        sheet.step == MoveStep.Category -> sheet.copy(step = if (sheet.id != null) MoveStep.Details else MoveStep.Amount)
         sheet.step == MoveStep.Details && sheet.id == null ->
             sheet.copy(step = if (sheet.fixed || sheet.kind != MovementKind.Expense) MoveStep.Amount else MoveStep.Category)
         sheet.step == MoveStep.Amount && sheet.id != null -> sheet.copy(step = MoveStep.Details)
@@ -132,17 +149,49 @@ private fun MoveAmount(shell: Shell, sheet: MoveSheet) {
             { shell.show(sheet.copy(kind = if (it == 1) MovementKind.Income else MovementKind.Expense, categoryId = null, line = null)) },
         )
     }
+    val depositing = sheet.kind == MovementKind.Deposit
+    // From a line, the money comes from the month: a line only counts what the month gives it.
+    val savingSource = sheet.id == null && !sheet.lineFixed && (depositing || (sheet.fixed && sheet.categoryId == SAVINGS_ID))
+    if (savingSource) {
+        SegmentedControl(
+            listOf(stringResource(R.string.from_budget), stringResource(R.string.on_top)),
+            if (depositing) 1 else 0,
+            { shell.show(if (it == 1) sheet.copy(kind = MovementKind.Deposit, categoryId = null) else sheet.copy(kind = MovementKind.Expense, categoryId = SAVINGS_ID)) },
+        )
+    }
+    // Opened from a category or a line, the place already says it.
+    val usual = if (sheet.fixed || sheet.id != null || sheet.kind != MovementKind.Expense) emptyList() else shell.budget.usualLines(shell.today, USUAL_LINES)
+    val picked = sheet.line.takeIf { !sheet.fixed && sheet.categoryId != null && (sheet.categoryId to it) in usual }
     val withdrawing = sheet.kind == MovementKind.Withdrawal
     val original = shell.budget.month?.movements?.find { it.id == sheet.id }
     val most = shell.budget.withdrawable(original)
     val tooMuch = withdrawing && sheet.cents > most
+    if (usual.isNotEmpty()) {
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            usual.forEach { (categoryId, line) ->
+                val on = picked == line && sheet.categoryId == categoryId
+                DiodeChip(line, on, { shell.show(if (on) sheet.copy(categoryId = null, line = null) else sheet.copy(categoryId = categoryId, line = line, newLine = null)) })
+            }
+        }
+    }
     AmountPad(
         sheet.typed,
         { shell.show(sheet.copy(typed = it)) },
-        stringResource(R.string.next),
-        { shell.show(sheet.copy(step = if (sheet.kind == MovementKind.Expense && sheet.categoryId == null) MoveStep.Category else MoveStep.Details)) },
+        if (picked == null) stringResource(R.string.next) else stringResource(R.string.add_to_line, picked),
+        {
+            when {
+                picked != null -> commit(shell, sheet)
+                sheet.kind == MovementKind.Expense && !sheet.fixed && sheet.id == null -> shell.show(sheet.copy(step = MoveStep.Category))
+                else -> shell.show(sheet.copy(step = MoveStep.Details))
+            }
+        },
         enabled = sheet.cents > 0 && !tooMuch,
-        hint = if (withdrawing) stringResource(R.string.you_have_aside, Money.format(most)) else "",
+        hint = when {
+            withdrawing -> stringResource(R.string.you_have_aside, Money.format(most))
+            depositing -> stringResource(R.string.on_top_hint)
+            savingSource -> stringResource(R.string.from_budget_hint)
+            else -> ""
+        },
         hintIsError = tooMuch,
     )
 }
@@ -211,6 +260,9 @@ private fun MoveDetails(shell: Shell, sheet: MoveSheet) {
     }
     DiodeTextField(stringResource(R.string.optional_note), sheet.note, { shell.show(sheet.copy(note = it.take(NOTE_LENGTH))) })
     DiodeCard {
+        if (sheet.id != null && category != null) {
+            ValueRow(stringResource(R.string.category), category.name) { shell.show(sheet.copy(step = MoveStep.Category)) }
+        }
         ValueRow(stringResource(R.string.date), sheet.date.spoken()) {
             pickDate(context, sheet.date, to = shell.today) { shell.show(sheet.copy(date = it)) }
         }
@@ -219,6 +271,7 @@ private fun MoveDetails(shell: Shell, sheet: MoveSheet) {
         sheet.id != null -> stringResource(R.string.save_changes)
         sheet.kind == MovementKind.Income -> stringResource(R.string.add_income)
         sheet.kind == MovementKind.Withdrawal -> stringResource(R.string.withdraw_amount, amount)
+        sheet.kind == MovementKind.Deposit -> stringResource(R.string.deposit_amount, amount)
         sheet.categoryId == SAVINGS_ID -> stringResource(R.string.put_amount_aside, amount)
         else -> stringResource(R.string.add_expense)
     }
@@ -226,7 +279,7 @@ private fun MoveDetails(shell: Shell, sheet: MoveSheet) {
     if (sheet.id != null) {
         DiodeDangerButton(
             stringResource(R.string.delete),
-            { shell.change(shell.text(R.string.amount_deleted, amount)) { it.deleteMovement(sheet.id) } },
+            { shell.save(shell.amountText(R.plurals.amount_deleted, sheet.cents)) { it.deleteMovement(sheet.id) } },
             Modifier.fillMaxWidth(),
         )
     }
@@ -236,15 +289,27 @@ private fun commit(shell: Shell, sheet: MoveSheet) {
     // The button still responds while the sheet closes: the expense would count twice.
     if (!shell.sheetOpen) return
     val amount = Money.format(sheet.cents)
-    val message = when {
+    val done = when {
         sheet.id != null -> shell.text(R.string.change_saved)
-        sheet.kind == MovementKind.Withdrawal -> shell.text(R.string.amount_withdrawn, amount)
+        sheet.kind == MovementKind.Withdrawal -> shell.amountText(R.plurals.amount_withdrawn, sheet.cents)
+        sheet.kind == MovementKind.Deposit -> shell.amountText(R.plurals.amount_deposited, sheet.cents)
         sheet.categoryId == SAVINGS_ID -> shell.text(R.string.amount_put_aside, amount)
-        else -> shell.text(R.string.amount_added, amount)
+        else -> shell.amountText(R.plurals.amount_added, sheet.cents)
     }
+    // The answer to the question of the app, wherever the expense was added from.
+    val message = { after: Budget -> if (sheet.id == null && sheet.kind != MovementKind.Deposit) withWhatIsLeft(shell, done, after) else done }
     shell.change(message) {
         val line = sheet.newLine?.trim()?.ifEmpty { null } ?: sheet.line
         it.putMovement(Movement(sheet.id ?: it.nextMovementId(), sheet.kind, sheet.cents, sheet.date, sheet.categoryId, line, sheet.note))
+    }
+}
+
+private fun withWhatIsLeft(shell: Shell, done: String, budget: Budget): String {
+    val totals = budget.month?.totals(budget.categories) ?: return done
+    return when {
+        totals.left >= 0 -> shell.text(R.string.and_left, done, Money.format(totals.left))
+        totals.over > 0 -> shell.text(R.string.and_over, done, Money.format(totals.over))
+        else -> done
     }
 }
 
@@ -272,6 +337,10 @@ private fun LineDetails(shell: Shell, sheet: LineSheet) {
             DiodeText(stringResource(R.string.change_pay), Diode.type.support, color = Diode.colors.textMuted)
         }
     }
+    val habit = shell.budget.habit(sheet.categoryId, sheet.old)?.cents ?: 0
+    if (moves.isEmpty() && sheet.cents == 0L && sheet.monthly && habit > 0) {
+        DiodeText(stringResource(R.string.habit_skipped, Money.format(habit)), Diode.type.support, color = Diode.colors.textMuted)
+    }
     DiodeTextField(stringResource(R.string.name), sheet.name, { shell.show(sheet.copy(name = it.take(NAME_LENGTH))) })
     if (sheet.categoryId != SAVINGS_ID) {
         DiodeCard {
@@ -284,7 +353,7 @@ private fun LineDetails(shell: Shell, sheet: LineSheet) {
     DiodeButton(
         stringResource(R.string.save_line),
         {
-            shell.change(shell.text(R.string.named_saved, sheet.name.trim().ifEmpty { sheet.old })) {
+            shell.save(shell.text(R.string.named_saved, sheet.name.trim().ifEmpty { sheet.old })) {
                 it.saveLine(sheet.categoryId, sheet.old, sheet.name, sheet.monthly, sheet.cents, shell.today, sheet.envelope)
             }
         },
@@ -298,7 +367,7 @@ private fun LineDetails(shell: Shell, sheet: LineSheet) {
     )
     DiodeDangerButton(
         stringResource(R.string.delete_line),
-        { shell.change(shell.text(R.string.line_deleted, sheet.old)) { it.deleteLine(sheet.categoryId, sheet.old) } },
+        { shell.save(shell.text(R.string.line_deleted, sheet.old)) { it.deleteLine(sheet.categoryId, sheet.old) } },
         Modifier.fillMaxWidth(),
     )
 }
@@ -317,9 +386,9 @@ private fun Name(shell: Shell, sheet: NameSheet) {
         stringResource(if (sheet.categoryId == null) R.string.save_name else R.string.add_line),
         {
             if (sheet.categoryId == null) {
-                shell.change(shell.text(R.string.change_saved)) { b -> b.editMonth { it.copy(name = clean) } }
+                shell.save(shell.text(R.string.change_saved)) { b -> b.editMonth { it.copy(name = clean) } }
             } else {
-                shell.change(shell.text(R.string.line_added, clean)) { it.addLine(sheet.categoryId, clean) }
+                shell.save(shell.text(R.string.line_added, clean)) { it.addLine(sheet.categoryId, clean) }
             }
         },
         Modifier.fillMaxWidth(),
