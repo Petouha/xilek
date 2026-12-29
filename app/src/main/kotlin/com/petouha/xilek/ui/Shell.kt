@@ -21,6 +21,7 @@ import com.petouha.xilek.budget.Movement
 import com.petouha.xilek.budget.MovementKind
 import com.petouha.xilek.budget.category
 import com.petouha.xilek.budget.habit
+import com.petouha.xilek.budget.isToSort
 import com.petouha.xilek.budget.spentOn
 import com.petouha.xilek.storage.BudgetStore
 import java.time.LocalDate
@@ -29,7 +30,7 @@ import kotlinx.serialization.UseSerializers
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.serializer
 
-enum class Place { Month, Movements, Category, Settings, Paid, History, PastMovements }
+enum class Place { Month, Movements, Category, Settings, Paid, History, PastMovements, ToSort }
 
 @Serializable
 data class Route(val place: Place, val categoryId: String? = null)
@@ -79,6 +80,15 @@ data class LineSheet(
 /** A name to write: a new line of [categoryId], or the current month if it is null. */
 @Serializable
 data class NameSheet(val categoryId: String?, val name: String = "") : Sheet
+
+/** A payment waiting for its category. The payment is a copy: the sheet still shows it while it closes. */
+@Serializable
+data class SortSheet(
+    val payment: Movement,
+    val categoryId: String? = null,
+    /** Null as long as the new line field is closed. */
+    val newLine: String? = null,
+) : Sheet
 
 /** Keeps a state when Android recreates the screen: rotation, theme, a trip to another app. */
 inline fun <reified T : Any> jsonSaver() = Saver<T?, String>(
@@ -178,7 +188,7 @@ class Shell(
     fun add() = show(MoveSheet(today, categoryId = route.categoryId, fixed = route.categoryId != null))
 
     fun edit(m: Movement) = show(
-        MoveSheet(m.date, MoveStep.Details, m.kind, typedFrom(m.cents), m.categoryId, m.line, note = m.note, id = m.id, fixed = true),
+        if (m.isToSort) SortSheet(m) else MoveSheet(m.date, MoveStep.Details, m.kind, typedFrom(m.cents), m.categoryId, m.line, note = m.note, id = m.id, fixed = true),
     )
 
     fun openLine(categoryId: String, line: String) {

@@ -8,12 +8,14 @@ import com.petouha.xilek.budget.Habit
 import com.petouha.xilek.budget.Month
 import com.petouha.xilek.budget.Movement
 import com.petouha.xilek.budget.MovementKind
+import com.petouha.xilek.budget.notePayment
 import com.petouha.xilek.budget.proposeMonth
 import com.petouha.xilek.budget.putMovement
 import com.petouha.xilek.budget.setEnvelope
 import com.petouha.xilek.budget.startMonth
 import com.petouha.xilek.budget.startingBudget
 import java.time.LocalDate
+import java.time.LocalTime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Test
@@ -26,7 +28,8 @@ class BudgetJsonTest {
         val second = first.startMonth(first.proposeMonth(LocalDate.of(2027, 1, 28), French), French)
         val envelopes = first.setEnvelope("loisirs", 7_000, "Shopping").copy(pausedEnvelopes = listOf(Envelope("quotidien", null, 40_000)))
         val deposit = first.putMovement(Movement(first.nextMovementId(), MovementKind.Deposit, 200_000, payday, note = "Livret"))
-        for (budget in listOf(startingBudget(French), first, second, envelopes, deposit)) assertEquals(budget, BudgetJson.decode(BudgetJson.encode(budget)))
+        val payment = first.notePayment(3_240, "Carrefour", payday, LocalTime.of(12, 41))
+        for (budget in listOf(startingBudget(French), first, second, envelopes, deposit, payment)) assertEquals(budget, BudgetJson.decode(BudgetJson.encode(budget)))
     }
 
     /**

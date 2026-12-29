@@ -47,6 +47,7 @@ import com.petouha.xilek.ui.SettingsPage
 import com.petouha.xilek.ui.Sheet
 import com.petouha.xilek.ui.Shell
 import com.petouha.xilek.ui.Stack
+import com.petouha.xilek.ui.ToSortPage
 import com.petouha.xilek.ui.jsonSaver
 import com.petouha.xilek.ui.rememberRestore
 import java.time.LocalDate
@@ -155,6 +156,7 @@ private fun Pages(shell: Shell, month: Month, route: Route) = Frame(shell, route
         Place.Settings -> SettingsPage(shell, month)
         Place.History -> HistoryPage(shell)
         Place.PastMovements -> PastMovementsPage(shell)
+        Place.ToSort -> ToSortPage(shell, month)
     }
 }
 

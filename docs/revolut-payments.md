@@ -1,32 +1,40 @@
 # Reading Revolut payments
 
-An idea set aside for later. Paying with a Revolut card sends a notification: Xilek could read it and
-note the expense by itself. Everything would stay on the phone, without going online.
+Paying with a Revolut card sends a notification: Xilek reads it and notes the expense. Everything stays
+on the phone, without going online.
 
 ## What exists on this branch
 
-`bank/RevolutNotification.kt` turns the text of a notification into a payment, with its tests. **Nothing
-calls it yet**: the app does not listen to notifications and does not ask for any permission.
+- `bank/RevolutNotification.kt` turns the title and the text of a notification into a payment.
+- `budget/ToSort.kt` notes the payment, which has no category yet, and sorts it later.
+- The month shows "5 to sort", which opens the list. A payment opens a sheet: category, then line.
 
-## How it would work
+**The app does not listen to notifications yet**, and asks for no permission. To try the screens with
+made-up payments: `scripts/preview.sh payments`.
 
-1. The user turns it on in the settings. Android opens its own screen to allow access.
-2. A payment arrives. Xilek reads the amount and the merchant, and puts it in a "To sort" list.
-3. The user picks a category, and a line if they want to.
-4. Xilek remembers the merchant. Next time, the expense is added by itself, and can be undone.
+## The rules
 
-A sentence with an amount that Xilek does not know goes to a "Not understood" list. It is never counted.
+- Only payments are read. Money received is left out.
+- The user sorts everything by hand: a shop does not say what was bought there.
+- A payment lowers what is left as soon as it arrives. Sorting it, or not, does not change that.
+- "Do not count" is for what is already noted, such as a subscription counted on payday.
+- The shop goes in the note. The date and the time stay with the expense.
+- An expense noted by hand gets the time too, if it is dated today.
 
 ## What Revolut writes
 
 Seen on Android, in French, in December 2026. The app is `com.revolut.revolut`, the channel `Revolut`.
+Shops and amounts are made up.
 
-| Case | Text | Read as |
-| --- | --- | --- |
-| Card payment | `💳 Vous avez payé 12,50 € à Carrefour` | a payment |
-| Low balance, on a second line | `⚠️ Solde EUR : 3,20 €` | nothing |
-| Top-up advice | `Si vous le pouvez, rechargez dès maintenant…` | nothing |
-| Refused payment, refund, money received or sent, other currency | **not seen yet** | not understood |
+| Case | Title | Text | Read as |
+| --- | --- | --- | --- |
+| Card payment | `Boutique` | `💳 Vous avez payé 12,50 € à Boutique`, or with `🌍️️` | a payment |
+| Card payment, other words | `Boutique` | `🛍 Vous avez dépensé 24 €` | a payment, the shop is the title |
+| Balance, on a second line | | `Solde EUR : 3,20 €` | nothing |
+| Online payment to confirm | `Vérifiez un paiement` | `… paiement par carte en ligne de €12.50 à BOUT. …` | nothing: the payment has its own |
+| Money received | `Vous avez reçu 300 €` | `Paiement reçu de Camille. …` | nothing |
+| Low balance | `Solde inférieur à €30 👀` | `Si vous le pouvez, rechargez…` | nothing |
+| Refused payment, refund, money sent, other currency | | **not seen yet** | not understood |
 
 The space before `€` does not break (U+00A0). Android's history only keeps a day: read a new sentence
 the day it arrives.
@@ -34,10 +42,11 @@ the day it arrives.
 ## What is left to do
 
 - [ ] The `NotificationListenerService`, which drops everything that does not come from Revolut.
-- [ ] The two lists, saved without breaking the existing data.
-- [ ] The memory of merchants: "Carrefour" means Daily, Groceries.
 - [ ] The setting, with a clear explanation of the access it asks for.
+- [ ] Undo puts the whole budget back: a payment that arrives in between must not be lost.
+- [ ] What to do with a sentence that is not understood.
 - [ ] The missing sentences, and those of Revolut in English.
+- [ ] On payday, offer to sort what is left before the month closes, to be decided.
 
 ## Traps
 
@@ -46,10 +55,6 @@ the day it arrives.
 - The same payment can come twice: typed by hand, or announced by Google Wallet too.
 - Android can post the same notification again when it is updated.
 - No notification, no expense. Importing the Revolut statement once a month could fill the gaps.
-
-## To decide
-
-- Does a payment lower what is left as soon as it arrives, or only once it is sorted?
 
 ## Others who do it
 

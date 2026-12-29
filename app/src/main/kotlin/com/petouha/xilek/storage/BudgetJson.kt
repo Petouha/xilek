@@ -36,6 +36,6 @@ object BudgetJson {
             (lastPayday == null || (lastPayday.before.isWhole() && lastPayday.after.isWhole())) &&
             habits.all { it.categoryId in known } &&
             pausedEnvelopes.all { it.categoryId in known } &&
-            movements.all { if (it.kind == MovementKind.Expense) it.categoryId in known else it.categoryId == null }
+            movements.all { it.categoryId == null || (it.kind == MovementKind.Expense && it.categoryId in known) }
     }
 }

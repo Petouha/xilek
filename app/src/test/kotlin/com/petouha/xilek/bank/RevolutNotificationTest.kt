@@ -8,7 +8,7 @@ import org.junit.Test
 
 /** The sentence and its spaces are Revolut's own, read on a phone. The amounts and the names are made up. */
 class RevolutNotificationTest {
-    private fun read(text: String) = readNotification(REVOLUT, text)
+    private fun read(text: String, title: String = "") = readNotification(REVOLUT, title, text)
 
     @Test fun `a payment gives its amount and its merchant`() {
         assertEquals(Payment(5_000, "Carrefour"), read("💳 Vous avez payé 50\u00A0€ à Carrefour"))
@@ -35,12 +35,27 @@ class RevolutNotificationTest {
         }
     }
 
+    @Test fun `when the sentence does not name the shop, the title does`() {
+        assertEquals(Payment(2_400, "Studio Photo"), read("🛍 Vous avez dépensé 24\u00A0€\nSolde EUR\u00A0: 412,10\u00A0€", "Studio Photo"))
+        assertEquals(Payment(1_250, "Boutique"), read("🌍️️ Vous avez payé 12,50\u00A0€ à Boutique\n⚠️\u00A0Solde EUR\u00A0: 3,20\u00A0€", "Boutique"))
+    }
+
+    @Test fun `what is not an expense is ignored, even with an amount`() {
+        assertNull(read("Vous êtes en train d’effectuer un paiement par carte en ligne de €12.50 à BOUT. Appuyez ici pour le vérifier.", "Vérifiez un paiement"))
+        assertNull(read("Paiement reçu de Camille. Appuyez pour en savoir plus", "Vous avez reçu 300\u00A0€"))
+        assertNull(read("Si vous le pouvez, rechargez dès maintenant.", "Solde inférieur à €30\u00A0👀"))
+    }
+
+    @Test fun `an amount in an unknown title is shown too`() {
+        assertEquals(NotUnderstood("Remboursement de 5\u00A0€\nBoutique"), read("Boutique", "Remboursement de 5\u00A0€"))
+    }
+
     @Test fun `a message without an amount is ignored`() {
         assertNull(read("Si vous le pouvez, rechargez dès maintenant afin que votre prochaine transaction puisse être traitée."))
     }
 
     @Test fun `other apps are never read, even when they speak of money`() {
-        assertNull(readNotification("com.whatsapp", "Vous avez payé 50\u00A0€ à Carrefour"))
-        assertNull(readNotification("com.whatsapp", "Tu me dois 20\u00A0€"))
+        assertNull(readNotification("com.whatsapp", "Camille", "Vous avez payé 50\u00A0€ à Carrefour"))
+        assertNull(readNotification("com.whatsapp", "Camille", "Tu me dois 20\u00A0€"))
     }
 }

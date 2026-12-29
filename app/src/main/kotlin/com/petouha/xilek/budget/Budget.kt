@@ -1,8 +1,9 @@
-@file:UseSerializers(LocalDateSerializer::class)
+@file:UseSerializers(LocalDateSerializer::class, LocalTimeSerializer::class)
 
 package com.petouha.xilek.budget
 
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.temporal.ChronoUnit
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
@@ -22,10 +23,12 @@ data class Movement(
     val kind: MovementKind,
     val cents: Long,
     val date: LocalDate,
-    /** Only an expense belongs to a category. For the others, null. */
+    /** Only an expense belongs to a category. Null for the others, and for a payment still to sort. */
     val categoryId: String? = null,
     val line: String? = null,
     val note: String = "",
+    /** Null when nobody knows: a habit counted on payday, or an expense noted on another day. */
+    val time: LocalTime? = null,
 )
 
 @Serializable

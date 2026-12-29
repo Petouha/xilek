@@ -249,4 +249,22 @@
         <item quantity="one">%1$d movement</item>
         <item quantity="other">%1$d movements</item>
     </plurals>
+
+    <!-- Payments to sort -->
+    <string name="to_sort">To sort</string>
+    <string name="count_to_sort">%1$d to sort</string>
+    <plurals name="already_counted">
+        <item quantity="one">%1$s, already counted</item>
+        <item quantity="other">%1$s, already counted</item>
+    </plurals>
+    <string name="all_sorted">Everything is sorted.</string>
+    <string name="see_month">See the month</string>
+    <string name="which_line">%1$s, which line?</string>
+    <string name="do_not_count">Do not count</string>
+    <plurals name="not_counted">
+        <item quantity="one">%1$s no longer counts</item>
+        <item quantity="other">%1$s no longer counts</item>
+    </plurals>
+    <string name="sorted">%1$s: %2$s</string>
+    <string name="never_sorted">Not sorted</string>
 </resources>
