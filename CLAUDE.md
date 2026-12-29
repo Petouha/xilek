@@ -65,6 +65,15 @@ start of a session, keep it up to date, never commit it.
 - Once added, the undo bar says what is left, and the month scrolls back up to show the dots go out.
 - "Money received" is entered from the same button and raises the month's total.
 
+### Payments to sort
+- Off until the user turns it on in the settings: Xilek then reads the notifications of Revolut, and drops those of
+  every other app unread. Only payments are noted, never money received.
+- A payment lowers what is left as soon as it arrives. The month shows how many are "to sort", and the user picks
+  the category and the line **by hand**: a shop does not say what was bought there.
+- "Do not count" removes a payment already noted, such as a subscription counted on payday.
+- The shop goes in the note. A movement shows its time, when it was noted on the day itself.
+- Undoing never loses a payment that arrived in between.
+
 ### Editing
 - Everything can be edited: a movement and its category, a line (name, amount, habit), an envelope.
 - Two merged lines add up their expenses, their habits and their envelopes.

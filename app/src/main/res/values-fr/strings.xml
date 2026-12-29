@@ -267,4 +267,13 @@
     </plurals>
     <string name="sorted">%1$s : %2$s</string>
     <string name="never_sorted">Non classé</string>
+
+    <!-- Reading Revolut payments -->
+    <string name="revolut_payments">Paiements Revolut</string>
+    <string name="note_revolut">Noter mes paiements Revolut</string>
+    <string name="revolut_privacy">Android ne peut donner accès qu\'à toutes les notifications. Xilek ne lit que celles de Revolut, en français, et tout reste sur le téléphone.</string>
+    <string name="access_missing">Accès pas encore donné</string>
+    <string name="access_missing_note">Autorise Xilek à lire les notifications</string>
+    <string name="access_refused">Android refuse ?</string>
+    <string name="access_refused_note">Dans la page de l\'appli, ouvre le menu ⋮, puis « Autoriser les paramètres restreints »</string>
 </resources>

@@ -6,11 +6,14 @@ on the phone, without going online.
 ## What exists on this branch
 
 - `bank/RevolutNotification.kt` turns the title and the text of a notification into a payment.
+- `bank/RevolutListener.kt` receives the notifications, once the user turns it on in the settings and Android
+  allows it. It drops those of other apps unread, and those from before it was turned on.
+- `bank/Handled.kt` keeps the same notification from counting twice.
 - `budget/ToSort.kt` notes the payment, which has no category yet, and sorts it later.
 - The month shows "5 to sort", which opens the list. A payment opens a sheet: category, then line.
 
-**The app does not listen to notifications yet**, and asks for no permission. To try the screens with
-made-up payments: `scripts/preview.sh payments`.
+To try the screens with made-up payments: `scripts/preview.sh payments`. The simulated phone receives no
+notification: **listening is not tried on a real phone yet**.
 
 ## The rules
 
@@ -41,10 +44,8 @@ the day it arrives.
 
 ## What is left to do
 
-- [ ] The `NotificationListenerService`, which drops everything that does not come from Revolut.
-- [ ] The setting, with a clear explanation of the access it asks for.
-- [ ] Undo puts the whole budget back: a payment that arrives in between must not be lost.
-- [ ] What to do with a sentence that is not understood.
+- [ ] A trial on a real phone: the access, a real payment, a payment after a restart.
+- [ ] A sentence that is not understood is dropped without a word: say so somewhere?
 - [ ] The missing sentences, and those of Revolut in English.
 - [ ] On payday, offer to sort what is left before the month closes, to be decided.
 

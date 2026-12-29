@@ -20,3 +20,13 @@ fun Budget.sortPayment(id: Long, categoryId: String, line: String?): Budget {
     val payment = month?.movements?.find { it.id == id } ?: return this
     return putMovement(payment.copy(categoryId = categoryId, line = line))
 }
+
+/**
+ * This budget, plus the payments that came in between [after] and [now]. Undoing puts an older budget back:
+ * what the bank announced since then did happen, and nobody asked to take it back.
+ */
+fun Budget.withArrivals(after: Budget, now: Budget): Budget {
+    val known = after.month?.movements.orEmpty().map { it.id }.toSet()
+    return now.month?.movements.orEmpty().filter { it.id !in known && it.isToSort }
+        .fold(this) { budget, m -> if (budget.month == null) budget else budget.putMovement(m.copy(id = budget.nextMovementId())) }
+}

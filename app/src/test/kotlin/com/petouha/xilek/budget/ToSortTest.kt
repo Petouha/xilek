@@ -45,4 +45,16 @@ class ToSortTest {
         val empty = startingBudget(Language.French)
         assertEquals(empty, empty.notePayment(3_240, "Carrefour", payday, noon))
     }
+
+    @Test fun `undoing keeps the payment that arrived in between`() {
+        val id = checkNotNull(paid.month).toSort.single().id
+        for (after in listOf(paid.sortPayment(id, "quotidien", null), paid.deleteMovement(id))) {
+            // Deleting frees the highest number: the new payment takes it, and must not replace the one that comes back.
+            val now = after.notePayment(500, "Café", payday.plusDays(2), noon)
+            val undone = paid.withArrivals(after, now)
+            assertEquals(setOf("Carrefour", "Café"), undone.month?.toSort?.map { it.note }?.toSet())
+            assertEquals(paid.left() - 500, undone.left())
+        }
+        assertEquals(paid, paid.withArrivals(paid.deleteMovement(id), paid.deleteMovement(id)))
+    }
 }

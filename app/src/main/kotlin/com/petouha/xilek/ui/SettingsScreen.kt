@@ -88,6 +88,9 @@ fun SettingsPage(shell: Shell, month: Month) {
         DiodeCard { ValueRow(stringResource(R.string.add_widget), "", stringResource(R.string.widget_note)) { BudgetWidget.offer(context) } }
     }
 
+    GroupLabel(stringResource(R.string.revolut_payments))
+    RevolutRow()
+
     GroupLabel(stringResource(R.string.reminder))
     ReminderRow()
 

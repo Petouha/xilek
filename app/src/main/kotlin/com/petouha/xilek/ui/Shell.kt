@@ -23,6 +23,7 @@ import com.petouha.xilek.budget.category
 import com.petouha.xilek.budget.habit
 import com.petouha.xilek.budget.isToSort
 import com.petouha.xilek.budget.spentOn
+import com.petouha.xilek.budget.withArrivals
 import com.petouha.xilek.storage.BudgetStore
 import java.time.LocalDate
 import kotlinx.serialization.Serializable
@@ -100,7 +101,7 @@ inline fun <reified T : Any> jsonSaver() = Saver<T?, String>(
 data class Stack(val routes: List<Route> = listOf(Route(Place.Month)))
 
 /** What the bar at the bottom says. [before] is null when there is nothing to undo: the action was refused. */
-class Undo(val message: String, val before: Budget?)
+class Undo(val message: String, val before: Budget?, val after: Budget? = null)
 
 /** Where we are, what is open, and the way to change the budget. */
 @Stable
@@ -228,7 +229,7 @@ class Shell(
             return
         }
         store.update { after }
-        undo = Undo(message(after), before)
+        undo = Undo(message(after), before, after)
     }
 
     /** [change] from a button of the sheet, which still responds while it closes: it would count twice. */
@@ -237,8 +238,9 @@ class Shell(
     }
 
     fun undoLast() {
-        val before = undo?.before ?: return
-        store.update { before }
+        val last = undo ?: return
+        val before = last.before ?: return
+        store.update { now -> before.withArrivals(last.after ?: now, now) }
         undo = null
     }
 }
