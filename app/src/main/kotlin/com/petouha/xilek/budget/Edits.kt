@@ -55,8 +55,9 @@ private fun Budget.notedIn(month: Month): List<Movement> = month.movements.filte
     it.isLeftover() || isCountedOnPayday(month, it)
 }
 
+// The app gives no time to what it counts by itself: a payment made that day has one.
 private fun Budget.isCountedOnPayday(month: Month, m: Movement): Boolean =
-    m.date == month.paidOn && m.categoryId != null && m.line != null && habit(m.categoryId, m.line) != null
+    m.time == null && m.date == month.paidOn && m.categoryId != null && m.line != null && habit(m.categoryId, m.line) != null
 
 /** Corrects the payday. The habits counted that day follow it: left behind, they would pass for expenses noted by hand. */
 fun Budget.movePayday(to: LocalDate): Budget = editMonth { month ->

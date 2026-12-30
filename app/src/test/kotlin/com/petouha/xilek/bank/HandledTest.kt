@@ -20,8 +20,8 @@ class HandledTest {
     }
 
     @Test fun `what is saved is read back, and only the latest are kept`() {
-        val many = (1..100).fold(emptyList<Handled>()) { list, i -> list.with(Handled(-i, i * 1_000L)) }
-        assertEquals(60, many.size)
+        val many = (1..600).fold(emptyList<Handled>()) { list, i -> list.with(Handled(-i, i * 1_000L)) }
+        assertEquals(500, many.size)
         assertEquals(many, decodeHandled(many.encoded()))
         assertEquals(emptyList<Handled>(), decodeHandled(""))
         assertEquals(emptyList<Handled>(), decodeHandled("broken,1:x"))

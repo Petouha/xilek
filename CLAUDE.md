@@ -101,7 +101,7 @@ start of a session, keep it up to date, never commit it.
 - The app goes online for one thing: updating itself from the GitHub releases, and only when the user
   touches "Look for an update". A release needs a higher `versionName`, a tag `v` + that name, and one APK.
 - The evening reminder is off until the user turns it on, and only then does Android ask for its permission. It
-  comes when nothing is dated today, without sound, and **never shows an amount**.
+  comes when nothing is dated today, or only payments without their amount, without sound, and **never shows an amount**.
 - Amounts are **whole cents** (`Long`), never decimal numbers.
 - The user can export their data to a file and load it back.
 

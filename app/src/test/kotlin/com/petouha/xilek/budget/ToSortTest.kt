@@ -80,6 +80,24 @@ class ToSortTest {
         assertEquals("Courses", next.sortPayment(next.toSort.single().id, "quotidien", "courses").closedMonths.single().movements.first { it.note == "Carrefour" }.line)
     }
 
+    @Test fun `reopening a month keeps what was sorted after payday`() {
+        val next = paid.startMonth(paid.proposeMonth(payday.plusDays(31), Language.French), Language.French)
+        val sorted = next.sortPayment(next.toSort.single().id, "quotidien", "Courses")
+        val reopened = checkNotNull(sorted.reopened())
+        assertTrue(reopened.toSort.isEmpty())
+        assertEquals(3_240L, reopened.month?.spentOn("quotidien", "Courses"))
+        assertEquals(paid.left(), reopened.left())
+    }
+
+    @Test fun `a payment made on payday is not taken for a habit`() {
+        val rent = start.copy(habits = listOf(Habit("charges", "Loyer", 60_000)))
+        val noted = rent.notePayment(Price(4_000, Currency.Euro), "Agence", payday, noon)
+        val sorted = noted.sortPayment(noted.toSort.single().id, "charges", "Loyer")
+        assertEquals(1, sorted.notedThisMonth().size)
+        assertEquals(payday, sorted.movePayday(payday.minusDays(1)).month?.movements?.single()?.date)
+        assertEquals(false, sorted.canDelete(checkNotNull(sorted.month)))
+    }
+
     @Test fun `what could not be read counts once the user says how much`() {
         val unread = start.noteUnread("Distributeur", "Retrait de 20 €", payday, noon)
         val message = unread.toSort.single()

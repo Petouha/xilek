@@ -9,7 +9,8 @@ data class Handled(val key: Int, val postedAt: Long)
 // two coffees at the same price. Counted twice shows in the list; never counted would not show anywhere.
 private const val SAME_PAYMENT_MILLIS = 10_000L
 
-private const val KEPT = 60
+// Well above what a phone keeps on screen: one forgotten while still there would be read again.
+private const val KEPT = 500
 
 fun List<Handled>.holds(new: Handled): Boolean = any { it.key == new.key && abs(it.postedAt - new.postedAt) < SAME_PAYMENT_MILLIS }
 

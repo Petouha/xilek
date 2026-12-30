@@ -41,10 +41,13 @@ fun Budget.sortPayment(id: Long, categoryId: String, line: String?, cents: Long?
 private fun Budget.sortClosed(id: Long, categoryId: String, line: String?): Budget {
     val known = if (line == null) this else addLine(categoryId, line)
     val name = line?.trim()?.let { typed -> known.category(categoryId).lines.find { it.equals(typed, ignoreCase = true) } }
+    val sorted = { month: Month ->
+        month.copy(movements = month.movements.map { if (it.id == id && it.isToSort) it.copy(categoryId = categoryId, line = name) else it })
+    }
     return known.copy(
-        closedMonths = known.closedMonths.map { month ->
-            month.copy(movements = month.movements.map { if (it.id == id && it.isToSort) it.copy(categoryId = categoryId, line = name) else it })
-        },
+        closedMonths = known.closedMonths.map(sorted),
+        // There too, or reopening the month would bring the payment back unsorted.
+        lastPayday = known.lastPayday?.let { it.copy(before = it.before.editMonth(sorted)) },
     )
 }
 
