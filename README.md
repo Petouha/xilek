@@ -42,7 +42,7 @@ Clone [Diode](https://github.com/Petouha/diode) next to this repository, as `dio
 modules and its library versions. Then, with the Android SDK installed:
 
 ```bash
-git -C ../diode checkout 5935510 # the version this app is built with
+git -C ../diode checkout v0.1.0 # the version this app is built with
 ./gradlew :app:testDebugUnitTest :app:assembleRelease
 ```
 
