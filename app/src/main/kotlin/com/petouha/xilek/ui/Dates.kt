@@ -5,6 +5,7 @@ import android.content.Context
 import com.petouha.xilek.budget.Language
 import com.petouha.xilek.budget.isMonthOfTheYear
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
@@ -25,6 +26,10 @@ private val shortDay = formats("MMM d", "d MMM")
 
 /** For a small line under a movement. "today" and "yesterday" are said by the screen. */
 fun LocalDate.brief(): String = format(shortDay.getValue(AppLanguage.current))
+
+private val hourAndMinute = DateTimeFormatter.ofPattern("HH:mm")
+
+fun LocalTime.spoken(): String = format(hourAndMinute)
 
 /** The year is only worth saying when it is not this one: [unless]. */
 fun LocalDate.spokenWithYear(unless: Int): String = if (year == unless) spoken() else format(withYear.getValue(AppLanguage.current))

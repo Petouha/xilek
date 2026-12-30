@@ -32,6 +32,7 @@ import com.petouha.xilek.budget.SAVINGS_ID
 import com.petouha.xilek.budget.days
 import com.petouha.xilek.budget.daysUntil
 import com.petouha.xilek.budget.latestFirst
+import com.petouha.xilek.budget.needsAmount
 import com.petouha.xilek.budget.spentByDay
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -145,13 +146,16 @@ private fun Days(page: Page, today: LocalDate, picked: LocalDate?, onPick: (Loca
 @Composable
 private fun OneDay(shell: Shell, day: LocalDate, spent: DaySpent?, movements: List<Movement>, editable: Boolean) {
     val total = spent?.total ?: 0
-    val count = movements.count { it.kind == MovementKind.Expense && it.categoryId != SAVINGS_ID }
+    val (unknown, known) = movements.filter { it.kind == MovementKind.Expense && it.categoryId != SAVINGS_ID }.partition { it.needsAmount }
+    val count = known.size
     TileGrid {
         Tile(TileSpan.Banner) {
             Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 DotText(Money.digits(total), maxPitch = 9.dp, spokenText = Money.format(total))
                 val name = day.spokenWithWeekday()
                 DiodeText(if (count == 0) stringResource(R.string.day_without_expense, name) else pluralStringResource(R.plurals.day_expenses, count, name, count))
+                // Its amount is not in the total: the day may have cost more.
+                if (unknown.isNotEmpty()) DiodeText(stringResource(R.string.without_amount, unknown.size), Diode.type.support, color = Diode.colors.textMuted)
                 if (spent != null && spent.habits > 0) {
                     DiodeText(stringResource(R.string.day_habits, Money.format(spent.habits)), Diode.type.support, color = Diode.colors.textMuted)
                 }

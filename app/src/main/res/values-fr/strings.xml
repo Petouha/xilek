@@ -263,4 +263,39 @@
         <item quantity="one">%1$d mouvement</item>
         <item quantity="other">%1$d mouvements</item>
     </plurals>
+
+    <!-- Payments to sort -->
+    <string name="to_sort">À classer</string>
+    <string name="count_to_sort">%1$d à classer</string>
+    <plurals name="already_counted">
+        <item quantity="one">%1$s, déjà compté</item>
+        <item quantity="other">%1$s, déjà comptés</item>
+    </plurals>
+    <string name="all_sorted">Tout est classé.</string>
+    <string name="see_month">Voir le mois</string>
+    <string name="which_line">%1$s, quelle ligne ?</string>
+    <string name="do_not_count">Ne pas compter</string>
+    <plurals name="not_counted">
+        <item quantity="one">%1$s ne compte plus</item>
+        <item quantity="other">%1$s ne comptent plus</item>
+    </plurals>
+    <string name="sorted">%1$s : %2$s</string>
+    <string name="without_amount">%1$d sans montant</string>
+    <string name="how_much_in_euros">Tu as payé %1$s. Combien en euros ? Revolut te le montre.</string>
+    <string name="how_much_said">« %1$s » Si c\'est une dépense, combien en euros ?</string>
+    <plurals name="sort_before">
+        <item quantity="one">%1$d paiement n\'est pas classé. Tu pourras encore le classer après, mais plus l\'enlever du compte.</item>
+        <item quantity="other">%1$d paiements ne sont pas classés. Tu pourras encore les classer après, mais plus les enlever du compte.</item>
+    </plurals>
+    <string name="will_not_count">%1$s ne comptera pas</string>
+    <string name="never_sorted">Non classé</string>
+
+    <!-- Reading Revolut payments -->
+    <string name="revolut_payments">Paiements Revolut</string>
+    <string name="note_revolut">Noter mes paiements Revolut</string>
+    <string name="revolut_privacy">Android ne peut donner accès qu\'à toutes les notifications. Xilek ne lit que celles de Revolut et tout reste sur le téléphone.</string>
+    <string name="access_missing">Accès pas encore donné</string>
+    <string name="access_missing_note">Autorise Xilek à lire les notifications</string>
+    <string name="access_refused">Android refuse ?</string>
+    <string name="access_refused_note">Dans la page de l\'appli, ouvre le menu ⋮, puis « Autoriser les paramètres restreints »</string>
 </resources>

@@ -115,7 +115,9 @@ fun Month.without(moved: List<Movement>): Month = copy(movements = movements - m
  * left before confirming is then exactly what shows after.
  */
 fun Budget.startMonth(new: NewMonth, language: Language): Budget {
-    val moved = month?.notedSince(new.paidOn).orEmpty()
+    val since = month?.notedSince(new.paidOn).orEmpty()
+    // A payment without its amount follows too: known later, it could no longer change a closed month.
+    val moved = since + month?.movements.orEmpty().filter { it.needsAmount && it !in since }
     val closed = editMonth { it.without(moved) }.saveWhatIsLeft(nextMovementId(), new.paidOn, language)
     // Numbers are never given twice, not even those of the movements that change month.
     val firstId = maxOf(nextMovementId(), closed.nextMovementId())

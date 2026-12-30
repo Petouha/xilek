@@ -34,6 +34,7 @@ import com.petouha.xilek.budget.savedInMonth
 import com.petouha.xilek.budget.shortName
 import com.petouha.xilek.budget.spentByLine
 import com.petouha.xilek.budget.spentIn
+import com.petouha.xilek.budget.toSort
 import com.petouha.xilek.budget.year
 
 /** The closed months side by side, and what the selected one holds. They are read, not edited: savings depend on them. */
@@ -153,6 +154,9 @@ private fun Categories(shell: Shell, months: List<Month>, at: Int) = DiodeCard {
             }
         }
     }
+    // Without them, the categories would not add up to the total.
+    val unsorted = months[at].toSort.sumOf { it.cents }
+    if (unsorted > 0) ValueRow(stringResource(R.string.never_sorted), Money.format(unsorted), onClick = null)
     ValueRow(stringResource(R.string.kept), Money.format(months[at].spentIn(SAVINGS_ID)), onClick = null)
 }
 

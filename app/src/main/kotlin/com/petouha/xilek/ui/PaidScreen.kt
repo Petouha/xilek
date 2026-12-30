@@ -45,9 +45,11 @@ import com.petouha.xilek.budget.NewMonth
 import com.petouha.xilek.budget.beganJustBefore
 import com.petouha.xilek.budget.isIn
 import com.petouha.xilek.budget.leftInEnvelopes
+import com.petouha.xilek.budget.needsAmount
 import com.petouha.xilek.budget.notedSince
 import com.petouha.xilek.budget.proposeMonth
 import com.petouha.xilek.budget.startMonth
+import com.petouha.xilek.budget.toSort
 import com.petouha.xilek.budget.totals
 import com.petouha.xilek.budget.translatedTo
 import com.petouha.xilek.budget.without
@@ -146,6 +148,15 @@ fun PaidScreen(
         budget.month?.let { month ->
             val moved = month.notedSince(new.paidOn)
             WhatIsLeft(month.without(moved), budget.categories)
+            val waiting = month.without(moved).toSort.count { !it.needsAmount }
+            if (waiting > 0) {
+                DiodeText(
+                    pluralStringResource(R.plurals.sort_before, waiting, waiting),
+                    Diode.type.support,
+                    Modifier.padding(horizontal = 4.dp),
+                    Diode.colors.textMuted,
+                )
+            }
             if (moved.isNotEmpty()) {
                 DiodeText(
                     pluralStringResource(R.plurals.moved_to_new_month, moved.size, moved.size, new.paidOn.spoken(), new.name.trim().inSentence()),

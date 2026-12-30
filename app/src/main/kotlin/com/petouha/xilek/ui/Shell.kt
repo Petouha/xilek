@@ -21,7 +21,10 @@ import com.petouha.xilek.budget.Movement
 import com.petouha.xilek.budget.MovementKind
 import com.petouha.xilek.budget.category
 import com.petouha.xilek.budget.habit
+import com.petouha.xilek.budget.isToSort
+import com.petouha.xilek.budget.needsAmount
 import com.petouha.xilek.budget.spentOn
+import com.petouha.xilek.budget.withArrivals
 import com.petouha.xilek.storage.BudgetStore
 import java.time.LocalDate
 import kotlinx.serialization.Serializable
@@ -29,7 +32,7 @@ import kotlinx.serialization.UseSerializers
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.serializer
 
-enum class Place { Month, Movements, Category, Settings, Paid, History, PastMovements }
+enum class Place { Month, Movements, Category, Settings, Paid, History, PastMovements, ToSort }
 
 @Serializable
 data class Route(val place: Place, val categoryId: String? = null)
@@ -80,6 +83,17 @@ data class LineSheet(
 @Serializable
 data class NameSheet(val categoryId: String?, val name: String = "") : Sheet
 
+/** A payment waiting for its category. The payment is a copy: the sheet still shows it while it closes. */
+@Serializable
+data class SortSheet(
+    val payment: Movement,
+    /** The amount in euros being typed, for a payment in another currency. Null once it is known. */
+    val typed: String? = null,
+    val categoryId: String? = null,
+    /** Null as long as the new line field is closed. */
+    val newLine: String? = null,
+) : Sheet
+
 /** Keeps a state when Android recreates the screen: rotation, theme, a trip to another app. */
 inline fun <reified T : Any> jsonSaver() = Saver<T?, String>(
     save = { value -> value?.let { Json.encodeToString(serializer<T>(), it) } },
@@ -90,7 +104,7 @@ inline fun <reified T : Any> jsonSaver() = Saver<T?, String>(
 data class Stack(val routes: List<Route> = listOf(Route(Place.Month)))
 
 /** What the bar at the bottom says. [before] is null when there is nothing to undo: the action was refused. */
-class Undo(val message: String, val before: Budget?)
+class Undo(val message: String, val before: Budget?, val after: Budget? = null)
 
 /** Where we are, what is open, and the way to change the budget. */
 @Stable
@@ -178,7 +192,7 @@ class Shell(
     fun add() = show(MoveSheet(today, categoryId = route.categoryId, fixed = route.categoryId != null))
 
     fun edit(m: Movement) = show(
-        MoveSheet(m.date, MoveStep.Details, m.kind, typedFrom(m.cents), m.categoryId, m.line, note = m.note, id = m.id, fixed = true),
+        if (m.isToSort) SortSheet(m, typed = "".takeIf { m.needsAmount }) else MoveSheet(m.date, MoveStep.Details, m.kind, typedFrom(m.cents), m.categoryId, m.line, note = m.note, id = m.id, fixed = true),
     )
 
     fun openLine(categoryId: String, line: String) {
@@ -218,7 +232,7 @@ class Shell(
             return
         }
         store.update { after }
-        undo = Undo(message(after), before)
+        undo = Undo(message(after), before, after)
     }
 
     /** [change] from a button of the sheet, which still responds while it closes: it would count twice. */
@@ -227,8 +241,9 @@ class Shell(
     }
 
     fun undoLast() {
-        val before = undo?.before ?: return
-        store.update { before }
+        val last = undo ?: return
+        val before = last.before ?: return
+        store.update { now -> before.withArrivals(last.after ?: now, now) }
         undo = null
     }
 }

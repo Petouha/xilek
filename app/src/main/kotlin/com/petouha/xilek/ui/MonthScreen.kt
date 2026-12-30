@@ -92,6 +92,7 @@ fun MonthPage(shell: Shell, month: Month) {
             month.savedInMonth.let { if (it == 0L) "" else stringResource(R.string.saved_this_month, (if (it > 0) "+ " else "") + Money.format(it)) },
         ) { shell.go(Route(Place.Category, SAVINGS_ID)) }
     }
+    ToSortCard(shell)
     DiodeCard {
         budget.categories.filter { it.id != SAVINGS_ID }.forEach { c ->
             CategoryHeader(c, month.spentIn(c.id)) { shell.go(Route(Place.Category, c.id)) }

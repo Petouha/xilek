@@ -1,8 +1,9 @@
-@file:UseSerializers(LocalDateSerializer::class)
+@file:UseSerializers(LocalDateSerializer::class, LocalTimeSerializer::class)
 
 package com.petouha.xilek.budget
 
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.temporal.ChronoUnit
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
@@ -16,16 +17,28 @@ const val SAVINGS_ID = "economies"
 @Serializable
 enum class MovementKind { Expense, Income, Withdrawal, Deposit }
 
+enum class Currency(val symbol: String) { Euro("€"), Dollar("$"), Pound("£") }
+
+/** What a shop asked for, in its own currency. */
+@Serializable
+data class Price(val cents: Long, val currency: Currency)
+
 @Serializable
 data class Movement(
     val id: Long,
     val kind: MovementKind,
     val cents: Long,
     val date: LocalDate,
-    /** Only an expense belongs to a category. For the others, null. */
+    /** Only an expense belongs to a category. Null for the others, and for a payment still to sort. */
     val categoryId: String? = null,
     val line: String? = null,
     val note: String = "",
+    /** Null when nobody knows: a habit counted on payday, or an expense noted on another day. */
+    val time: LocalTime? = null,
+    /** What was paid in another currency. [cents] is in euros, or zero as long as nobody has said how much that is. */
+    val foreign: Price? = null,
+    /** What the bank wrote, as long as nobody has said what it means. [cents] is then zero. */
+    val said: String? = null,
 )
 
 @Serializable

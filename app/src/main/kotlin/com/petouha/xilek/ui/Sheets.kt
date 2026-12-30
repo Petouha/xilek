@@ -21,6 +21,7 @@ import com.petouha.diode.*
 import com.petouha.diode.money.*
 import com.petouha.xilek.R
 import com.petouha.xilek.budget.Budget
+import com.petouha.xilek.budget.Category
 import com.petouha.xilek.budget.Movement
 import com.petouha.xilek.budget.MovementKind
 import com.petouha.xilek.budget.SAVINGS_ID
@@ -37,6 +38,8 @@ import com.petouha.xilek.budget.saveLine
 import com.petouha.xilek.budget.setEnvelope
 import com.petouha.xilek.budget.totals
 import com.petouha.xilek.budget.usualLines
+import java.time.LocalTime
+import java.time.temporal.ChronoUnit
 
 internal const val NAME_LENGTH = 24
 private const val NOTE_LENGTH = 80
@@ -75,6 +78,7 @@ fun BoxScope.Sheets(shell: Shell) {
                     else -> LineDetails(shell, shown)
                 }
                 is NameSheet -> Name(shell, shown)
+                is SortSheet -> SortPayment(shell, shown)
                 null -> Unit
             }
         }
@@ -86,6 +90,7 @@ private fun stepOf(sheet: Sheet?): String = when (sheet) {
     is MoveSheet -> "move ${sheet.step}"
     is LineSheet -> "line ${sheet.changingAmount} ${sheet.changingEnvelope}"
     is NameSheet -> "name"
+    is SortSheet -> "sort ${depthOf(sheet)}"
     null -> ""
 }
 
@@ -96,6 +101,7 @@ private fun depthOf(sheet: Sheet?): Int = when (sheet) {
         else -> sheet.step.ordinal
     }
     is LineSheet -> if (sheet.changingAmount || sheet.changingEnvelope) 1 else 0
+    is SortSheet -> if (sheet.typed != null) 0 else if (sheet.categoryId == null) 1 else 2
     else -> 0
 }
 
@@ -124,12 +130,15 @@ private fun title(shell: Shell, sheet: Sheet?): String = when (sheet) {
         else -> shell.budget.category(sheet.categoryId).name
     }
     is NameSheet -> stringResource(if (sheet.categoryId == null) R.string.month_name else R.string.new_line)
+    is SortSheet -> shell.titleOf(sheet.payment)
     null -> ""
 }
 
 private fun stepBack(shell: Shell, sheet: Sheet?): (() -> Unit)? {
     val previous = when {
         sheet is LineSheet && (sheet.changingAmount || sheet.changingEnvelope) -> sheet.copy(changingAmount = false, changingEnvelope = false)
+        sheet is SortSheet && sheet.categoryId != null -> sheet.copy(categoryId = null, newLine = null)
+        sheet is SortSheet && sheet.typed == null && (sheet.payment.foreign != null || sheet.payment.said != null) -> sheet.copy(typed = typedFrom(sheet.payment.cents))
         sheet !is MoveSheet -> null
         sheet.step == MoveStep.Category -> sheet.copy(step = if (sheet.id != null) MoveStep.Details else MoveStep.Amount)
         sheet.step == MoveStep.Details && sheet.id == null ->
@@ -197,18 +206,24 @@ private fun MoveAmount(shell: Shell, sheet: MoveSheet) {
 }
 
 @Composable
-private fun MoveCategory(shell: Shell, sheet: MoveSheet) {
+private fun MoveCategory(shell: Shell, sheet: MoveSheet) = CategoryButtons(shell.budget.categories) { c ->
+    shell.show(sheet.copy(step = MoveStep.Details, categoryId = c.id, line = sheet.line.takeIf { sheet.categoryId == c.id }, newLine = null))
+}
+
+@Composable
+internal fun CategoryButtons(categories: List<Category>, onPick: (Category) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        shell.budget.categories.chunked(2).forEach { pair ->
+        categories.chunked(2).forEach { pair ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                pair.forEach { c ->
-                    val line = sheet.line.takeIf { sheet.categoryId == c.id }
-                    GlyphButton(glyphOf(c.id), c.name, { shell.show(sheet.copy(step = MoveStep.Details, categoryId = c.id, line = line, newLine = null)) }, Modifier.weight(1f))
-                }
+                pair.forEach { c -> GlyphButton(glyphOf(c.id), c.name, { onPick(c) }, Modifier.weight(1f)) }
             }
         }
     }
 }
+
+/** What is left in the envelope of [line], or null if it has none. [except]: the movement being edited, whose old amount must not count. */
+internal fun Shell.leftOn(category: Category, line: String, except: Long? = null): Long? =
+    category.lineEnvelopes[line]?.minus(budget.month?.movementsOf(category.id, line).orEmpty().filter { it.id != except }.sumOf { it.cents })
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -221,11 +236,7 @@ private fun MoveDetails(shell: Shell, sheet: MoveSheet) {
         Diode.type.display,
         Modifier.clickable(role = Role.Button, onClickLabel = stringResource(R.string.change_amount)) { shell.show(sheet.copy(step = MoveStep.Amount)) },
     )
-    // Without the movement being edited: its old amount must not count on top of the new one.
-    val leftOn = { line: String ->
-        val spent = shell.budget.month?.movementsOf(category?.id.orEmpty(), line).orEmpty().filter { it.id != sheet.id }.sumOf { it.cents }
-        category?.lineEnvelopes?.get(line)?.minus(spent)
-    }
+    val leftOn = { line: String -> category?.let { shell.leftOn(it, line, except = sheet.id) } }
     sheet.line?.let { line ->
         val after = leftOn(line)?.minus(sheet.cents) ?: return@let
         DiodeText(
@@ -300,7 +311,10 @@ private fun commit(shell: Shell, sheet: MoveSheet) {
     val message = { after: Budget -> if (sheet.id == null && sheet.kind != MovementKind.Deposit) withWhatIsLeft(shell, done, after) else done }
     shell.change(message) {
         val line = sheet.newLine?.trim()?.ifEmpty { null } ?: sheet.line
-        it.putMovement(Movement(sheet.id ?: it.nextMovementId(), sheet.kind, sheet.cents, sheet.date, sheet.categoryId, line, sheet.note))
+        val old = it.month?.movements?.find { m -> m.id == sheet.id }
+        // The time is only known for what is noted on the day itself. Moved to another day, it would be wrong.
+        val time = if (old == null) LocalTime.now().truncatedTo(ChronoUnit.MINUTES).takeIf { sheet.date == shell.today } else old.time.takeIf { sheet.date == old.date }
+        it.putMovement(Movement(sheet.id ?: it.nextMovementId(), sheet.kind, sheet.cents, sheet.date, sheet.categoryId, line, sheet.note, time, old?.foreign))
     }
 }
 

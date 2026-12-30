@@ -52,7 +52,15 @@ fun Budget.deleteMovement(id: Long): Budget = editMonth { month -> month.copy(mo
 
 /** What the user noted in [month], besides what the app counts by itself on the two paydays. */
 private fun Budget.notedIn(month: Month): List<Movement> = month.movements.filterNot {
-    it.isLeftover() || (it.date == month.paidOn && it.categoryId != null && it.line != null && habit(it.categoryId, it.line) != null)
+    it.isLeftover() || isCountedOnPayday(month, it)
+}
+
+private fun Budget.isCountedOnPayday(month: Month, m: Movement): Boolean =
+    m.date == month.paidOn && m.categoryId != null && m.line != null && habit(m.categoryId, m.line) != null
+
+/** Corrects the payday. The habits counted that day follow it: left behind, they would pass for expenses noted by hand. */
+fun Budget.movePayday(to: LocalDate): Budget = editMonth { month ->
+    month.copy(paidOn = to, movements = month.movements.map { if (isCountedOnPayday(month, it)) it.copy(date = to) else it })
 }
 
 fun Budget.notedThisMonth(): List<Movement> = month?.let(::notedIn).orEmpty()

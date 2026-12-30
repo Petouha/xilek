@@ -72,7 +72,7 @@ class PhoneTheme : ShadowUIModeManager() {
 @Implements(className = "android.app.ContextImpl")
 class PhoneStorage : ShadowContextImpl() {
     @Implementation(minSdk = 24)
-    fun getDataDir(): File = Phone.data
+    fun getDataDir(): File = Phone.data.also { if (System.getProperty("xilek.payments") != null) writeFakePayments(it) }
 }
 
 internal object PhoneScreens {

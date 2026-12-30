@@ -14,6 +14,7 @@ import com.petouha.xilek.R
 import com.petouha.xilek.budget.Month
 import com.petouha.xilek.budget.clearMonth
 import com.petouha.xilek.budget.editMonth
+import com.petouha.xilek.budget.movePayday
 import com.petouha.xilek.budget.notedThisMonth
 import com.petouha.xilek.budget.reopened
 import com.petouha.xilek.widget.BudgetWidget
@@ -22,9 +23,11 @@ import com.petouha.xilek.widget.BudgetWidget
 fun SettingsPage(shell: Shell, month: Month) {
     val context = LocalContext.current
     var theme by remember { mutableStateOf(ThemeChoice.current(context)) }
-    var backupNote by remember { mutableStateOf("") }
-    val export = rememberExport(shell) { backupNote = it }
-    val restore = rememberRestore(shell) { backupNote = it }
+    // Each answer shows on the row that was touched: below the card, it could be out of sight.
+    var exported by remember { mutableStateOf("") }
+    var restored by remember { mutableStateOf("") }
+    val export = rememberExport(shell) { exported = it }
+    val restore = rememberRestore(shell) { restored = it }
     val payTitle = stringResource(R.string.pay)
     val saved = stringResource(R.string.change_saved)
 
@@ -53,7 +56,7 @@ fun SettingsPage(shell: Shell, month: Month) {
         }
         ValueRow(stringResource(R.string.month_name), month.name) { shell.show(NameSheet(null, month.name)) }
         ValueRow(stringResource(R.string.paid_on), month.paidOn.spoken()) {
-            pickDate(context, month.paidOn, to = shell.today) { date -> shell.change(saved) { b -> b.editMonth { it.copy(paidOn = date) } } }
+            pickDate(context, month.paidOn, to = shell.today) { date -> shell.change(saved) { it.movePayday(date) } }
         }
         ValueRow(stringResource(R.string.next_pay), month.nextPay.spoken()) {
             pickDate(context, month.nextPay, from = month.paidOn.plusDays(1)) { date ->
@@ -88,15 +91,17 @@ fun SettingsPage(shell: Shell, month: Month) {
         DiodeCard { ValueRow(stringResource(R.string.add_widget), "", stringResource(R.string.widget_note)) { BudgetWidget.offer(context) } }
     }
 
+    GroupLabel(stringResource(R.string.revolut_payments))
+    RevolutRow()
+
     GroupLabel(stringResource(R.string.reminder))
     ReminderRow()
 
     GroupLabel(stringResource(R.string.backup))
     DiodeCard {
-        ValueRow(stringResource(R.string.export), "", stringResource(R.string.export_note)) { export() }
-        ValueRow(stringResource(R.string.restore), "", stringResource(R.string.restore_note)) { restore() }
+        ValueRow(stringResource(R.string.export), "", exported.ifEmpty { stringResource(R.string.export_note) }) { export() }
+        ValueRow(stringResource(R.string.restore), "", restored.ifEmpty { stringResource(R.string.restore_note) }) { restore() }
     }
-    if (backupNote.isNotEmpty()) DiodeText(backupNote, Diode.type.support)
 
     GroupLabel(stringResource(R.string.updates))
     UpdateRow()

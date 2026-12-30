@@ -28,6 +28,7 @@ import com.petouha.diode.DiodeMotion
 import com.petouha.diode.DiodeText
 import com.petouha.diode.DiodeTheme
 import com.petouha.diode.Emphasis
+import com.petouha.xilek.bank.Revolut
 import com.petouha.xilek.budget.Budget
 import com.petouha.xilek.budget.Language
 import com.petouha.xilek.budget.Month
@@ -47,6 +48,7 @@ import com.petouha.xilek.ui.SettingsPage
 import com.petouha.xilek.ui.Sheet
 import com.petouha.xilek.ui.Shell
 import com.petouha.xilek.ui.Stack
+import com.petouha.xilek.ui.ToSortPage
 import com.petouha.xilek.ui.jsonSaver
 import com.petouha.xilek.ui.rememberRestore
 import java.time.LocalDate
@@ -84,6 +86,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         today = LocalDate.now()
+        Revolut.connect(this)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -155,6 +158,7 @@ private fun Pages(shell: Shell, month: Month, route: Route) = Frame(shell, route
         Place.Settings -> SettingsPage(shell, month)
         Place.History -> HistoryPage(shell)
         Place.PastMovements -> PastMovementsPage(shell)
+        Place.ToSort -> ToSortPage(shell)
     }
 }
 

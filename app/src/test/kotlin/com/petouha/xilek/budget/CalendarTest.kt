@@ -33,6 +33,13 @@ class CalendarTest {
         assertEquals(mapOf(payday to DaySpent(3_000)), month.spentByDay(emptyList(), "quotidien"))
     }
 
+    @Test fun `a payment still to sort counts on its day, and in no category`() {
+        val day = payday.plusDays(2)
+        val month = month(Movement(1, Expense, 1_125, day), Movement(2, Expense, 0, day, foreign = Price(1_140, Currency.Pound)))
+        assertEquals(mapOf(day to DaySpent(1_125)), month.spentByDay(emptyList()))
+        assertEquals(emptyMap<LocalDate, DaySpent>(), month.spentByDay(emptyList(), "quotidien"))
+    }
+
     @Test fun `the days go from one payday to the eve of the next`() {
         val days = month().days(month().lastDay(LocalDate.of(2026, 12, 10)))
         assertEquals(payday, days.first())

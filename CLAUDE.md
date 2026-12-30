@@ -71,6 +71,22 @@ start of a session, keep it up to date, never commit it.
 - Touching a day shows its total and its movements. Touching it again shows the whole month.
 - The habits counted on payday are left out of the rounds, or the rent would dwarf every other day. The total of the day
   has them, and says so. Money set aside is not an expense.
+- A payment still to sort counts on its day. Without its amount yet, it is left out of the total, and the day says so.
+
+### Payments to sort
+- Off until the user turns it on in the settings: Xilek then reads the notifications of Revolut, and drops those of
+  every other app unread. Only payments are noted, never money received.
+- A payment lowers what is left as soon as it arrives. The month shows how many are "to sort", and the user picks
+  the category and the line **by hand**: a shop does not say what was bought there.
+- Paid in dollars or in pounds, it counts for nothing until the user types its amount in euros: the app is offline and
+  knows no exchange rate. The month says how many are in that case.
+- A sentence from Revolut that speaks of money and that Xilek does not know waits there too, as it was written, and
+  counts for nothing until the user says how much it was.
+- After payday, what was left to sort can still be sorted: savings do not move. It can no longer be left out. What has
+  no amount yet follows into the new month.
+- "Do not count" removes a payment already noted, such as a subscription counted on payday.
+- The shop goes in the note. A movement shows its time, when it was noted on the day itself.
+- Undoing never loses a payment that arrived in between.
 
 ### Editing
 - Everything can be edited: a movement and its category, a line (name, amount, habit), an envelope.

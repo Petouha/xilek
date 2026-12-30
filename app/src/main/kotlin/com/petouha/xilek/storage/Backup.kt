@@ -20,7 +20,7 @@ fun exportBudget(resolver: ContentResolver, to: Uri, budget: Budget): Boolean = 
  * anything, which is why every error is handled the same way.
  */
 fun importBudget(resolver: ContentResolver, from: Uri): Budget? = try {
-    resolver.openInputStream(from)?.use { BudgetJson.decode(it.readBytes().decodeToString()) }
+    resolver.openInputStream(from)?.use { BudgetJson.decodeBackup(it.readBytes().decodeToString()) }
 } catch (e: Exception) {
     null
 }

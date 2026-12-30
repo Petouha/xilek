@@ -3,17 +3,23 @@ package com.petouha.xilek.storage
 import com.petouha.xilek.budget.Language.French
 import com.petouha.xilek.budget.Budget
 import com.petouha.xilek.budget.Category
+import com.petouha.xilek.budget.Currency
 import com.petouha.xilek.budget.Envelope
 import com.petouha.xilek.budget.Habit
+import com.petouha.xilek.budget.LastPayday
 import com.petouha.xilek.budget.Month
 import com.petouha.xilek.budget.Movement
 import com.petouha.xilek.budget.MovementKind
+import com.petouha.xilek.budget.Price
+import com.petouha.xilek.budget.notePayment
+import com.petouha.xilek.budget.noteUnread
 import com.petouha.xilek.budget.proposeMonth
 import com.petouha.xilek.budget.putMovement
 import com.petouha.xilek.budget.setEnvelope
 import com.petouha.xilek.budget.startMonth
 import com.petouha.xilek.budget.startingBudget
 import java.time.LocalDate
+import java.time.LocalTime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Test
@@ -26,7 +32,13 @@ class BudgetJsonTest {
         val second = first.startMonth(first.proposeMonth(LocalDate.of(2027, 1, 28), French), French)
         val envelopes = first.setEnvelope("loisirs", 7_000, "Shopping").copy(pausedEnvelopes = listOf(Envelope("quotidien", null, 40_000)))
         val deposit = first.putMovement(Movement(first.nextMovementId(), MovementKind.Deposit, 200_000, payday, note = "Livret"))
-        for (budget in listOf(startingBudget(French), first, second, envelopes, deposit)) assertEquals(budget, BudgetJson.decode(BudgetJson.encode(budget)))
+        val payment = first.notePayment(Price(3_240, Currency.Euro), "Carrefour", payday, LocalTime.of(12, 41))
+        val abroad = first.notePayment(Price(1_140, Currency.Pound), "London Books", payday, LocalTime.of(10, 20))
+        val unread = first.noteUnread("Distributeur", "Retrait de 20 €", payday, LocalTime.of(9, 30))
+        for (budget in listOf(startingBudget(French), first, second, envelopes, deposit, payment, abroad, unread)) {
+            assertEquals(budget, BudgetJson.decode(BudgetJson.encode(budget)))
+            assertEquals(budget, BudgetJson.decodeBackup(BudgetJson.encode(budget)))
+        }
     }
 
     /**
@@ -49,6 +61,34 @@ class BudgetJsonTest {
             ),
         )
         assertEquals(expected, BudgetJson.decode(saved))
+    }
+
+    @Test fun `a backup with a date or an amount that makes no sense is refused`() {
+        val good = startingBudget(French).let { it.startMonth(it.proposeMonth(payday, French).copy(pay = 200_000), French) }
+        val month = checkNotNull(good.month)
+        val expense = Movement(1, MovementKind.Expense, 1_000, payday, "charges")
+        val far = LocalDate.of(8_000_000, 1, 1)
+        val broken = listOf(
+            good.copy(month = month.copy(nextPay = far)),
+            good.copy(month = month.copy(paidOn = LocalDate.of(-5, 1, 1))),
+            good.copy(month = month.copy(pay = -1)),
+            good.copy(month = month.copy(movements = listOf(expense.copy(date = far)))),
+            good.copy(month = month.copy(movements = listOf(expense.copy(cents = Long.MAX_VALUE)))),
+            good.copy(month = month.copy(movements = listOf(expense.copy(foreign = Price(-1, Currency.Pound))))),
+            good.copy(closedMonths = listOf(month.copy(nextPay = far))),
+            good.copy(lastPayday = LastPayday(good.copy(month = month.copy(nextPay = far)), good)),
+            good.copy(initialSavings = -1),
+            good.copy(habits = listOf(Habit("charges", "Loyer", -1))),
+            good.copy(pausedEnvelopes = listOf(Envelope("charges", null, -1))),
+            good.setEnvelope("loisirs", Long.MAX_VALUE),
+            good.setEnvelope("loisirs", Long.MAX_VALUE, "Shopping"),
+        )
+        for (budget in broken) {
+            val text = BudgetJson.encode(budget)
+            assertThrows(IllegalArgumentException::class.java) { BudgetJson.decodeBackup(text) }
+            // The app's own file still opens: it is all the user has.
+            assertEquals(budget, BudgetJson.decode(text))
+        }
     }
 
     @Test fun `a file with a missing category is refused`() {
